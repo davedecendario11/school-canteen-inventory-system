@@ -1,5 +1,5 @@
 
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { useForm } from "@inertiajs/react";
 
 import FormModal from "../../../../components/modals/FormModal.jsx";
@@ -14,6 +14,14 @@ const UNIT_OPTIONS = [
     { value: "g", label: "Grams (g)" },
     { value: "L", label: "Liters (L)" },
     { value: "mL", label: "Milliliters (mL)" },
+];
+
+const MAX_IMAGE_SIZE = 2 * 1024 * 1024;
+
+const ALLOWED_IMAGE_TYPES = [
+    "image/jpeg",
+    "image/png",
+    "image/webp",
 ];
 
 const isValidMoney = (value) => {
@@ -32,18 +40,43 @@ const isValidMoney = (value) => {
     );
 };
 
+const imageUploadStyle = {
+    width: "100%",
+    minHeight: "145px",
+    display: "flex",
+    alignItems: "center",
+    justifyContent: "center",
+    padding: "18px",
+    border: "1px dashed #b8cdbb",
+    borderRadius: "7px",
+    background: "#f8fbf8",
+    cursor: "pointer",
+    transition: "all 0.2s ease",
+};
+
+const imagePreviewStyle = {
+    display: "flex",
+    alignItems: "center",
+    gap: "18px",
+    padding: "14px",
+    border: "1px solid #e5e7eb",
+    borderRadius: "7px",
+    background: "#f9faf9",
+};
+
 export default function AddProductModal({
     isOpen,
     onClose,
     categories = [],
 }) {
-    const [isSuccessModalOpen, setIsSuccessModalOpen] =
-        useState(false);
-
+    const [isSuccessModalOpen, setIsSuccessModalOpen] = useState(false);
     const [displayedSku, setDisplayedSku] = useState("");
     const [isLoadingSku, setIsLoadingSku] = useState(false);
     const [skuError, setSkuError] = useState("");
     const [localErrors, setLocalErrors] = useState({});
+    const [imagePreview, setImagePreview] = useState("");
+
+    const fileInputRef = useRef(null);
 
     const {
         data,
@@ -57,6 +90,7 @@ export default function AddProductModal({
         name: "",
         category_id: "",
         description: "",
+        image: null,
         price: "",
         unit_of_measure: "pcs",
         reorder_level: "0",
@@ -72,9 +106,7 @@ export default function AddProductModal({
         setData(field, value);
 
         setLocalErrors((previous) => {
-            if (!previous[field]) {
-                return previous;
-            }
+            if (!previous[field]) return previous;
 
             const next = { ...previous };
             delete next[field];
@@ -139,10 +171,7 @@ export default function AddProductModal({
                 if (!controller.signal.aborted) {
                     setDisplayedSku("");
                     setSkuError(error.message);
-                    console.error(
-                        "SKU preview error:",
-                        error
-                    );
+                    console.error("SKU preview error:", error);
                 }
             } finally {
                 if (!controller.signal.aborted) {
@@ -153,18 +182,79 @@ export default function AddProductModal({
 
         fetchNextSku();
 
-        return () => {
-            controller.abort();
-        };
+        return () => controller.abort();
     }, [isOpen, data.category_id]);
+
+    useEffect(() => {
+        if (!data.image) {
+            setImagePreview("");
+            return;
+        }
+
+        const previewUrl = URL.createObjectURL(data.image);
+
+        setImagePreview(previewUrl);
+
+        return () => URL.revokeObjectURL(previewUrl);
+    }, [data.image]);
+
+    const handleImageChange = (event) => {
+        const file = event.target.files?.[0];
+
+        if (!file) return;
+
+        if (!ALLOWED_IMAGE_TYPES.includes(file.type)) {
+            setLocalErrors((previous) => ({
+                ...previous,
+                image: "Only JPG, PNG, and WEBP images are allowed.",
+            }));
+
+            event.target.value = "";
+            return;
+        }
+
+        if (file.size > MAX_IMAGE_SIZE) {
+            setLocalErrors((previous) => ({
+                ...previous,
+                image: "Image size must not exceed 2 MB.",
+            }));
+
+            event.target.value = "";
+            return;
+        }
+
+        updateField("image", file);
+    };
+
+    const handleRemoveImage = () => {
+        setData("image", null);
+
+        if (fileInputRef.current) {
+            fileInputRef.current.value = "";
+        }
+
+        setLocalErrors((previous) => {
+            const next = { ...previous };
+            delete next.image;
+            return next;
+        });
+
+        clearErrors("image");
+    };
 
     const resetForm = () => {
         reset();
         clearErrors();
+
         setLocalErrors({});
         setDisplayedSku("");
         setIsLoadingSku(false);
         setSkuError("");
+        setImagePreview("");
+
+        if (fileInputRef.current) {
+            fileInputRef.current.value = "";
+        }
     };
 
     const handleClose = () => {
@@ -177,15 +267,11 @@ export default function AddProductModal({
     const handleSubmit = (event) => {
         event?.preventDefault();
 
-        if (processing || isLoadingSku || skuError) {
-            return;
-        }
+        if (processing || isLoadingSku || skuError) return;
 
         const nextErrors = {};
         const normalizedName = data.name.trim();
-        const normalizedReorderLevel = Number(
-            data.reorder_level
-        );
+        const normalizedReorderLevel = Number(data.reorder_level);
 
         if (
             normalizedName.length < 3 ||
@@ -223,14 +309,26 @@ export default function AddProductModal({
                 "Enter a valid reorder level with up to 3 decimal places.";
         }
 
+        if (data.image) {
+            if (!ALLOWED_IMAGE_TYPES.includes(data.image.type)) {
+                nextErrors.image =
+                    "Only JPG, PNG, and WEBP images are allowed.";
+            } else if (data.image.size > MAX_IMAGE_SIZE) {
+                nextErrors.image =
+                    "Image size must not exceed 2 MB.";
+            }
+        }
+
         if (Object.keys(nextErrors).length > 0) {
             setLocalErrors(nextErrors);
             return;
         }
 
         setLocalErrors({});
+        setData("name", normalizedName);
 
         post("/inventory/products", {
+            forceFormData: true,
             preserveScroll: true,
             onSuccess: () => {
                 resetForm();
@@ -281,9 +379,7 @@ export default function AddProductModal({
                             className="sc-form-label"
                         >
                             Product Name
-                            <span className="sc-form-required">
-                                *
-                            </span>
+                            <span className="sc-form-required">*</span>
                         </label>
 
                         <input
@@ -295,14 +391,9 @@ export default function AddProductModal({
                             maxLength={255}
                             value={data.name}
                             onChange={(event) =>
-                                updateField(
-                                    "name",
-                                    event.target.value
-                                )
+                                updateField("name", event.target.value)
                             }
-                            aria-invalid={Boolean(
-                                getError("name")
-                            )}
+                            aria-invalid={Boolean(getError("name"))}
                             required
                         />
 
@@ -358,9 +449,7 @@ export default function AddProductModal({
                                 className="sc-form-label"
                             >
                                 Category
-                                <span className="sc-form-required">
-                                    *
-                                </span>
+                                <span className="sc-form-required">*</span>
                             </label>
 
                             <select
@@ -435,6 +524,176 @@ export default function AddProductModal({
                             </p>
                         )}
                     </div>
+
+                    <div className="sc-form-group">
+                        <label className="sc-form-label">
+                            Product Image
+                            <span className="sc-form-optional">
+                                Optional
+                            </span>
+                        </label>
+
+                        <div className="product-image-upload">
+                            {imagePreview ? (
+                                <div style={imagePreviewStyle}>
+                                    <img
+                                        src={imagePreview}
+                                        alt="Product preview"
+                                        style={{
+                                            width: "112px",
+                                            height: "112px",
+                                            objectFit: "contain",
+                                            borderRadius: "6px",
+                                            background: "#ffffff",
+                                            border: "1px solid #e5e7eb",
+                                            padding: "5px",
+                                            flexShrink: 0,
+                                        }}
+                                    />
+
+                                    <div style={{ flex: 1, minWidth: 0 }}>
+                                        <p
+                                            style={{
+                                                margin: "0 0 5px",
+                                                fontSize: "13px",
+                                                fontWeight: 600,
+                                                color: "#1f2937",
+                                            }}
+                                        >
+                                            Image uploaded
+                                        </p>
+
+                                        <p
+                                            style={{
+                                                margin: "0 0 12px",
+                                                fontSize: "11px",
+                                                color: "#6b7280",
+                                                overflowWrap: "anywhere",
+                                            }}
+                                        >
+                                            {data.image?.name}
+                                        </p>
+
+                                        <div
+                                            style={{
+                                                display: "flex",
+                                                gap: "12px",
+                                                flexWrap: "wrap",
+                                            }}
+                                        >
+                                            <button
+                                                type="button"
+                                                className="products-reset-button"
+                                                onClick={() =>
+                                                    fileInputRef.current?.click()
+                                                }
+                                                disabled={processing}
+                                            >
+                                                Change Image
+                                            </button>
+
+                                            <button
+                                                type="button"
+                                                className="product-image-remove"
+                                                onClick={handleRemoveImage}
+                                                disabled={processing}
+                                                style={{
+                                                    border: "none",
+                                                    background: "transparent",
+                                                    color: "#b91c1c",
+                                                    fontSize: "12px",
+                                                    fontWeight: 600,
+                                                    cursor: "pointer",
+                                                }}
+                                            >
+                                                Remove Image
+                                            </button>
+                                        </div>
+                                    </div>
+                                </div>
+                            ) : (
+                                <label
+                                    htmlFor="product-image"
+                                    className="product-image-upload-area"
+                                    style={imageUploadStyle}
+                                >
+                                    <div
+                                        style={{
+                                            display: "flex",
+                                            flexDirection: "column",
+                                            alignItems: "center",
+                                            gap: "7px",
+                                            textAlign: "center",
+                                        }}
+                                    >
+                                        <div
+                                            style={{
+                                                width: "42px",
+                                                height: "42px",
+                                                display: "flex",
+                                                alignItems: "center",
+                                                justifyContent: "center",
+                                                borderRadius: "50%",
+                                                background: "#e8f2e9",
+                                                color: "#166534",
+                                            }}
+                                        >
+                                            <svg
+                                                width="22"
+                                                height="22"
+                                                viewBox="0 0 24 24"
+                                                fill="none"
+                                                stroke="currentColor"
+                                                strokeWidth="1.7"
+                                                strokeLinecap="round"
+                                                strokeLinejoin="round"
+                                                aria-hidden="true"
+                                            >
+                                                <path d="M12 16V4" />
+                                                <path d="m7 9 5-5 5 5" />
+                                                <path d="M20 16.5v2A1.5 1.5 0 0 1 18.5 20h-13A1.5 1.5 0 0 1 4 18.5v-2" />
+                                            </svg>
+                                        </div>
+
+                                        <span
+                                            style={{
+                                                color: "#166534",
+                                                fontSize: "13px",
+                                                fontWeight: 600,
+                                            }}
+                                        >
+                                            Click to upload product image
+                                        </span>
+
+                                        <span
+                                            style={{
+                                                color: "#6b7280",
+                                                fontSize: "11px",
+                                            }}
+                                        >
+                                            JPG, PNG, or WEBP · Maximum 2 MB
+                                        </span>
+                                    </div>
+                                </label>
+                            )}
+
+                            <input
+                                ref={fileInputRef}
+                                id="product-image"
+                                type="file"
+                                accept="image/jpeg,image/png,image/webp"
+                                onChange={handleImageChange}
+                                disabled={processing}
+                                hidden
+                            />
+                        </div>
+
+                        {getError("image") && (
+                            <p className="sc-form-error">
+                                {getError("image")}
+                            </p>
+                        )}
+                    </div>
                 </div>
 
                 <div className="sc-form-section">
@@ -444,8 +703,8 @@ export default function AddProductModal({
                         </h3>
 
                         <p className="sc-form-section-description">
-                            Define how this product will be measured
-                            and monitored in your inventory.
+                            Define how this product will be measured and
+                            monitored in your inventory.
                         </p>
                     </div>
 
@@ -456,9 +715,7 @@ export default function AddProductModal({
                                 className="sc-form-label"
                             >
                                 Unit of Measurement
-                                <span className="sc-form-required">
-                                    *
-                                </span>
+                                <span className="sc-form-required">*</span>
                             </label>
 
                             <select
@@ -476,10 +733,6 @@ export default function AddProductModal({
                                 )}
                                 required
                             >
-                                <option value="">
-                                    Select a unit
-                                </option>
-
                                 {UNIT_OPTIONS.map((unit) => (
                                     <option
                                         key={unit.value}
@@ -503,9 +756,7 @@ export default function AddProductModal({
                                 className="sc-form-label"
                             >
                                 Reorder Level
-                                <span className="sc-form-required">
-                                    *
-                                </span>
+                                <span className="sc-form-required">*</span>
                             </label>
 
                             <input
@@ -530,8 +781,8 @@ export default function AddProductModal({
                             />
 
                             <p className="sc-form-help">
-                                Minimum stock quantity before the
-                                product needs replenishment.
+                                Minimum stock quantity before the product
+                                needs replenishment.
                             </p>
 
                             {getError("reorder_level") && (
@@ -556,11 +807,10 @@ export default function AddProductModal({
                             </p>
 
                             <p className="sc-form-notice-description">
-                                Use one consistent unit for each
-                                product. For example, use kg for flour
-                                or pcs for individually sold snacks.
-                                Weight-based products support decimal
-                                quantities.
+                                Use one consistent unit for each product.
+                                For example, use kg for flour or pcs for
+                                individually sold snacks. Weight-based
+                                products support decimal quantities.
                             </p>
                         </div>
                     </div>
@@ -574,8 +824,8 @@ export default function AddProductModal({
 
                         <p className="sc-form-section-description">
                             Set the product selling price. Supplier
-                            purchase cost will be recorded
-                            automatically from Stock In.
+                            purchase cost will be recorded automatically
+                            from Stock In.
                         </p>
                     </div>
 
@@ -588,9 +838,7 @@ export default function AddProductModal({
                         </label>
 
                         <div className="sc-form-price">
-                            <span className="sc-form-currency">
-                                ₱
-                            </span>
+                            <span className="sc-form-currency">₱</span>
 
                             <input
                                 id="product-purchase-cost"
@@ -609,10 +857,9 @@ export default function AddProductModal({
                         </div>
 
                         <p className="sc-form-help">
-                            This value is automatically determined
-                            from supplier delivery costs recorded
-                            during Stock In. It cannot be edited
-                            when adding a product.
+                            This value is automatically determined from
+                            supplier delivery costs recorded during Stock
+                            In. It cannot be edited when adding a product.
                         </p>
                     </div>
 
@@ -622,15 +869,11 @@ export default function AddProductModal({
                             className="sc-form-label"
                         >
                             Selling Price
-                            <span className="sc-form-required">
-                                *
-                            </span>
+                            <span className="sc-form-required">*</span>
                         </label>
 
                         <div className="sc-form-price">
-                            <span className="sc-form-currency">
-                                ₱
-                            </span>
+                            <span className="sc-form-currency">₱</span>
 
                             <input
                                 id="product-price"
@@ -656,16 +899,12 @@ export default function AddProductModal({
 
                         <p className="sc-form-help">
                             Enter the selling price for this product.
-                            Once a supplier cost is recorded,
-                            selling-price validation will use
-                            the recorded purchase cost.
+                            Once a supplier cost is recorded, selling-price
+                            validation will use the recorded purchase cost.
                         </p>
 
                         {getError("price") && (
-                            <p
-                                className="sc-form-error"
-                                role="alert"
-                            >
+                            <p className="sc-form-error" role="alert">
                                 {getError("price")}
                             </p>
                         )}
@@ -679,8 +918,8 @@ export default function AddProductModal({
                         </h3>
 
                         <p className="sc-form-section-description">
-                            Control whether this product is available
-                            for sale.
+                            Control whether this product is available for
+                            sale.
                         </p>
                     </div>
 
@@ -690,9 +929,7 @@ export default function AddProductModal({
                             className="sc-form-label"
                         >
                             Product Status
-                            <span className="sc-form-required">
-                                *
-                            </span>
+                            <span className="sc-form-required">*</span>
                         </label>
 
                         <select
@@ -705,9 +942,6 @@ export default function AddProductModal({
                                     event.target.value === "1"
                                 )
                             }
-                            aria-invalid={Boolean(
-                                getError("is_active")
-                            )}
                             required
                         >
                             <option value="1">Active</option>
@@ -719,12 +953,6 @@ export default function AddProductModal({
                                 ? "Active products can be sold when stock is available."
                                 : "Inactive products cannot be sold but remain in inventory records."}
                         </p>
-
-                        {getError("is_active") && (
-                            <p className="sc-form-error">
-                                {getError("is_active")}
-                            </p>
-                        )}
                     </div>
                 </div>
 
@@ -738,15 +966,14 @@ export default function AddProductModal({
 
                     <div className="sc-form-notice-content">
                         <p className="sc-form-notice-title">
-                            Starting Inventory: 0{" "}
-                            {data.unit_of_measure}
+                            Starting Inventory: 0 {data.unit_of_measure}
                         </p>
 
                         <p className="sc-form-notice-description">
                             New products always start with zero stock.
                             Record received quantities and supplier
-                            purchase costs separately through the
-                            Stock In process.
+                            purchase costs separately through the Stock In
+                            process.
                         </p>
                     </div>
                 </div>
@@ -754,9 +981,7 @@ export default function AddProductModal({
 
             <SuccessModal
                 isOpen={isSuccessModalOpen}
-                onClose={() =>
-                    setIsSuccessModalOpen(false)
-                }
+                onClose={() => setIsSuccessModalOpen(false)}
                 title="Product Added Successfully!"
                 message="The product has been saved to your inventory. Supplier purchase cost will be available after Stock In."
                 buttonLabel="Done"

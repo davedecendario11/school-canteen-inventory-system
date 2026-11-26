@@ -24,6 +24,7 @@ class Product extends Model
         'category_id',
         'sku',
         'name',
+        'image_path',
         'description',
         'purchase_cost',
         'price',

@@ -1,11 +1,6 @@
 
-import React from "react";
-
+import React, { useEffect, useState } from "react";
 import ViewModal from "../../../../components/modals/ViewModal.jsx";
-
-// ========================================
-// UNIT LABELS
-// ========================================
 
 const UNIT_LABELS = {
     pcs: "Pieces (pcs)",
@@ -20,10 +15,6 @@ const UNIT_LABELS = {
 
 const COUNT_UNITS = ["pcs", "bottle", "pack", "box"];
 
-// ========================================
-// FORMAT PRICE
-// ========================================
-
 const formatPrice = (price) => {
     return Number(price ?? 0).toLocaleString("en-PH", {
         style: "currency",
@@ -33,18 +24,12 @@ const formatPrice = (price) => {
     });
 };
 
-// ========================================
-// FORMAT DATE
-// ========================================
-
 const formatDate = (date) => {
     if (!date) return "—";
 
     const parsedDate = new Date(date);
 
-    if (Number.isNaN(parsedDate.getTime())) {
-        return "—";
-    }
+    if (Number.isNaN(parsedDate.getTime())) return "—";
 
     return parsedDate.toLocaleString("en-PH", {
         year: "numeric",
@@ -55,32 +40,19 @@ const formatDate = (date) => {
     });
 };
 
-// ========================================
-// FORMAT QUANTITY
-// ========================================
-
 const formatQuantity = (quantity, unit = "pcs") => {
     const value = Number(quantity ?? 0);
 
-    if (!Number.isFinite(value)) {
-        return "—";
-    }
+    if (!Number.isFinite(value)) return "—";
 
     return value.toLocaleString("en-PH", {
         minimumFractionDigits: 0,
-        maximumFractionDigits: COUNT_UNITS.includes(unit)
-            ? 0
-            : 3,
+        maximumFractionDigits: COUNT_UNITS.includes(unit) ? 0 : 3,
     });
 };
 
-// ========================================
-// GET STOCK STATUS
-// ========================================
-
 const getStockStatus = (quantity, reorderLevel) => {
     const stockQuantity = Number(quantity ?? 0);
-
     const threshold = Number(reorderLevel ?? 0);
 
     if (stockQuantity <= 0) {
@@ -103,36 +75,117 @@ const getStockStatus = (quantity, reorderLevel) => {
     };
 };
 
-// ========================================
-// MAIN COMPONENT
-// ========================================
+const getProductImageUrl = (product) => {
+    const imageUrl = String(product?.image_url ?? "").trim();
+
+    if (imageUrl) return imageUrl;
+
+    const imagePath = String(product?.image_path ?? "").trim();
+
+    if (!imagePath) return null;
+
+    if (/^(https?:)?\/\//i.test(imagePath)) {
+        return imagePath;
+    }
+
+    const normalizedPath = imagePath.replace(/^\/+/, "");
+
+    return normalizedPath.startsWith("storage/")
+        ? `/${normalizedPath}`
+        : `/storage/${normalizedPath}`;
+};
+
+function ProductImagePreview({ product }) {
+    const imageUrl = getProductImageUrl(product);
+    const [imageFailed, setImageFailed] = useState(false);
+
+    useEffect(() => {
+        setImageFailed(false);
+    }, [imageUrl]);
+
+    return (
+        <div
+            style={{
+                display: "flex",
+                justifyContent: "center",
+                marginBottom: "24px",
+            }}
+        >
+            <div
+                style={{
+                    width: "180px",
+                    height: "180px",
+                    display: "flex",
+                    alignItems: "center",
+                    justifyContent: "center",
+                    overflow: "hidden",
+                    background: "#f5f8f4",
+                    border: "1px solid #e4e9dd",
+                    borderRadius: "12px",
+                }}
+            >
+                {imageUrl && !imageFailed ? (
+                    <img
+                        src={imageUrl}
+                        alt={`${product.name} product`}
+                        onError={() => setImageFailed(true)}
+                        style={{
+                            width: "100%",
+                            height: "100%",
+                            objectFit: "contain",
+                            padding: "12px",
+                            boxSizing: "border-box",
+                        }}
+                    />
+                ) : (
+                    <div
+                        style={{
+                            display: "flex",
+                            flexDirection: "column",
+                            alignItems: "center",
+                            gap: "9px",
+                            color: "#9ca99b",
+                        }}
+                    >
+                        <svg
+                            width="42"
+                            height="42"
+                            viewBox="0 0 24 24"
+                            fill="none"
+                            stroke="currentColor"
+                            strokeWidth="1.3"
+                            strokeLinecap="round"
+                            strokeLinejoin="round"
+                            aria-hidden="true"
+                        >
+                            <rect x="3" y="3" width="18" height="18" rx="3" />
+                            <circle cx="8.5" cy="8.5" r="1.5" />
+                            <path d="m21 15-5-5L5 21" />
+                        </svg>
+                        <span style={{ fontSize: "11px" }}>
+                            No product image
+                        </span>
+                    </div>
+                )}
+            </div>
+        </div>
+    );
+}
 
 export default function ViewProductModal({
     isOpen,
     onClose,
     product,
 }) {
-    // ========================================
-    // PRODUCT DATA
-    // ========================================
-
     const quantity = Number(product?.quantity ?? 0);
-
-    const reorderLevel = Number(
-        product?.reorder_level ?? 0
-    );
+    const reorderLevel = Number(product?.reorder_level ?? 0);
 
     const unit = product?.unit_of_measure ?? "pcs";
-
     const unitLabel = UNIT_LABELS[unit] ?? unit;
 
-    const stockStatus = getStockStatus(
-        quantity,
-        reorderLevel
-    );
+    const stockStatus = getStockStatus(quantity, reorderLevel);
 
     const isArchived = Boolean(product?.archived_at);
-
     const isActive = Boolean(product?.is_active);
 
     const productStatus = isArchived
@@ -150,9 +203,8 @@ export default function ViewProductModal({
                 className: "sc-view-badge-neutral",
             };
 
-    // ========================================
-    // RENDER
-    // ========================================
+    const isAvailable =
+        !isArchived && isActive && quantity > 0;
 
     return (
         <ViewModal
@@ -165,9 +217,7 @@ export default function ViewProductModal({
         >
             {product && (
                 <>
-                    {/* ========================================
-                        PRODUCT INFORMATION
-                    ======================================== */}
+                    <ProductImagePreview product={product} />
 
                     <div className="sc-view-section">
                         <h3 className="sc-view-section-title">
@@ -175,44 +225,32 @@ export default function ViewProductModal({
                         </h3>
 
                         <div className="sc-view-grid">
-                            {/* PRODUCT NAME */}
-
                             <div className="sc-view-item sc-view-item-full">
                                 <span className="sc-view-label">
                                     Product Name
                                 </span>
-
                                 <span className="sc-view-value">
                                     {product.name}
                                 </span>
                             </div>
 
-                            {/* SKU */}
-
                             <div className="sc-view-item">
                                 <span className="sc-view-label">
                                     SKU
                                 </span>
-
                                 <span className="sc-view-value">
                                     {product.sku}
                                 </span>
                             </div>
 
-                            {/* CATEGORY */}
-
                             <div className="sc-view-item">
                                 <span className="sc-view-label">
                                     Category
                                 </span>
-
                                 <span className="sc-view-value">
-                                    {product.category?.name ??
-                                        "Uncategorized"}
+                                    {product.category?.name ?? "Uncategorized"}
                                 </span>
                             </div>
-
-                            {/* DESCRIPTION */}
 
                             <div className="sc-view-item sc-view-item-full">
                                 <span className="sc-view-label">
@@ -232,23 +270,16 @@ export default function ViewProductModal({
                         </div>
                     </div>
 
-                    {/* ========================================
-                        PRICING
-                    ======================================== */}
-
                     <div className="sc-view-section">
                         <h3 className="sc-view-section-title">
                             Pricing
                         </h3>
 
                         <div className="sc-view-grid">
-                            {/* SELLING PRICE */}
-
                             <div className="sc-view-item">
                                 <span className="sc-view-label">
                                     Selling Price
                                 </span>
-
                                 <span className="sc-view-value">
                                     {formatPrice(product.price)}
                                 </span>
@@ -256,76 +287,49 @@ export default function ViewProductModal({
                         </div>
                     </div>
 
-                    {/* ========================================
-                        INVENTORY INFORMATION
-                    ======================================== */}
-
                     <div className="sc-view-section">
                         <h3 className="sc-view-section-title">
                             Inventory Information
                         </h3>
 
                         <div className="sc-view-grid">
-                            {/* CURRENT STOCK */}
-
                             <div className="sc-view-item">
                                 <span className="sc-view-label">
                                     Current Stock
                                 </span>
-
                                 <span className="sc-view-value">
-                                    {formatQuantity(quantity, unit)}{" "}
-                                    {unit}
+                                    {formatQuantity(quantity, unit)} {unit}
                                 </span>
                             </div>
-
-                            {/* UNIT OF MEASUREMENT */}
 
                             <div className="sc-view-item">
                                 <span className="sc-view-label">
                                     Unit of Measurement
                                 </span>
-
                                 <span className="sc-view-value">
                                     {unitLabel}
                                 </span>
                             </div>
 
-                            {/* REORDER LEVEL */}
-
                             <div className="sc-view-item">
                                 <span className="sc-view-label">
                                     Reorder Level
                                 </span>
-
                                 <span className="sc-view-value">
-                                    {formatQuantity(
-                                        reorderLevel,
-                                        unit
-                                    )}{" "}
-                                    {unit}
+                                    {formatQuantity(reorderLevel, unit)} {unit}
                                 </span>
                             </div>
-
-                            {/* STOCK STATUS */}
 
                             <div className="sc-view-item">
                                 <span className="sc-view-label">
                                     Stock Status
                                 </span>
-
-                                <span
-                                    className={stockStatus.className}
-                                >
+                                <span className={stockStatus.className}>
                                     {stockStatus.label}
                                 </span>
                             </div>
                         </div>
                     </div>
-
-                    {/* ========================================
-                        AVAILABILITY
-                    ======================================== */}
 
                     <div className="sc-view-section">
                         <h3 className="sc-view-section-title">
@@ -333,51 +337,31 @@ export default function ViewProductModal({
                         </h3>
 
                         <div className="sc-view-grid">
-                            {/* PRODUCT STATUS */}
-
                             <div className="sc-view-item">
                                 <span className="sc-view-label">
                                     Product Status
                                 </span>
-
-                                <span
-                                    className={
-                                        productStatus.className
-                                    }
-                                >
+                                <span className={productStatus.className}>
                                     {productStatus.label}
                                 </span>
                             </div>
-
-                            {/* STOCK AVAILABILITY */}
 
                             <div className="sc-view-item">
                                 <span className="sc-view-label">
                                     Available for Sale
                                 </span>
-
                                 <span
                                     className={
-                                        !isArchived &&
-                                        isActive &&
-                                        quantity > 0
+                                        isAvailable
                                             ? "sc-view-badge-success"
                                             : "sc-view-badge-neutral"
                                     }
                                 >
-                                    {!isArchived &&
-                                    isActive &&
-                                    quantity > 0
-                                        ? "Yes"
-                                        : "No"}
+                                    {isAvailable ? "Yes" : "No"}
                                 </span>
                             </div>
                         </div>
                     </div>
-
-                    {/* ========================================
-                        RECORD DETAILS
-                    ======================================== */}
 
                     <div className="sc-view-section">
                         <h3 className="sc-view-section-title">
@@ -385,42 +369,31 @@ export default function ViewProductModal({
                         </h3>
 
                         <div className="sc-view-grid">
-                            {/* DATE CREATED */}
-
                             <div className="sc-view-item">
                                 <span className="sc-view-label">
                                     Date Created
                                 </span>
-
                                 <span className="sc-view-value">
                                     {formatDate(product.created_at)}
                                 </span>
                             </div>
 
-                            {/* LAST UPDATED */}
-
                             <div className="sc-view-item">
                                 <span className="sc-view-label">
                                     Last Updated
                                 </span>
-
                                 <span className="sc-view-value">
                                     {formatDate(product.updated_at)}
                                 </span>
                             </div>
-
-                            {/* ARCHIVED DATE */}
 
                             {isArchived && (
                                 <div className="sc-view-item sc-view-item-full">
                                     <span className="sc-view-label">
                                         Date Archived
                                     </span>
-
                                     <span className="sc-view-value">
-                                        {formatDate(
-                                            product.archived_at
-                                        )}
+                                        {formatDate(product.archived_at)}
                                     </span>
                                 </div>
                             )}

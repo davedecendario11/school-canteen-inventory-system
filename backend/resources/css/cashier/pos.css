@@ -176,8 +176,8 @@
     flex-direction: column;
     align-items: flex-start;
     min-width: 0;
-    min-height: 190px;
-    padding: 15px;
+    min-height: 250px;
+    padding: 12px;
     border: 1px solid var(--cashier-border);
     border-radius: 11px;
     background: var(--cashier-white);
@@ -185,7 +185,11 @@
     text-align: left;
     font: inherit;
     cursor: pointer;
-    transition: border-color 0.2s, background 0.2s, box-shadow 0.2s, transform 0.2s;
+    transition:
+        border-color 0.2s,
+        background 0.2s,
+        box-shadow 0.2s,
+        transform 0.2s;
 }
 
 .cashier-pos-product-card:hover:not(:disabled) {
@@ -205,6 +209,62 @@
     cursor: not-allowed;
     background: #F9FAFB;
 }
+
+/* Product Images */
+
+.cashier-pos-product-media {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    height: 112px;
+    flex-shrink: 0;
+    margin-bottom: 12px;
+    overflow: hidden;
+    border: 1px solid #EEF1EE;
+    border-radius: 9px;
+    background: #F8FAF8;
+}
+
+.cashier-pos-product-image {
+    display: block;
+    width: 100%;
+    height: 100%;
+    padding: 8px;
+    box-sizing: border-box;
+    object-fit: contain;
+    object-position: center;
+    transition: transform 0.2s ease;
+}
+
+.cashier-pos-product-card:hover:not(:disabled) .cashier-pos-product-image {
+    transform: scale(1.05);
+}
+
+.cashier-pos-product-placeholder {
+    display: none;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    height: 100%;
+    background: var(--cashier-light-green);
+    color: var(--cashier-primary);
+}
+
+.cashier-pos-product-placeholder.is-visible {
+    display: flex;
+}
+
+.cashier-pos-product-card.is-unavailable .cashier-pos-product-media {
+    background: #F9FAFB;
+}
+
+.cashier-pos-product-card.is-unavailable .cashier-pos-product-image {
+    opacity: 0.55;
+}
+
+/* Product Details */
 
 .cashier-pos-product-icon {
     display: flex;
@@ -279,6 +339,8 @@
     font-size: 13px;
     text-align: center;
 }
+
+/* Current Order */
 
 .cashier-pos-cart {
     position: sticky;
@@ -474,6 +536,8 @@
     font-weight: 650;
 }
 
+/* Checkout */
+
 .cashier-pos-checkout {
     flex-shrink: 0;
     padding: 20px;
@@ -638,6 +702,8 @@
     text-align: center;
 }
 
+/* Responsive */
+
 @media (max-width: 1300px) {
     .cashier-pos-grid {
         grid-template-columns: minmax(0, 1fr) 330px;
@@ -704,8 +770,12 @@
     }
 
     .cashier-pos-product-card {
-        min-height: 175px;
-        padding: 12px;
+        min-height: 235px;
+        padding: 10px;
+    }
+
+    .cashier-pos-product-media {
+        height: 100px;
     }
 
     .cashier-pos-product-icon {

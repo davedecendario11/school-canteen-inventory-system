@@ -17,6 +17,60 @@ const formatStock = (value, unit = "pcs") =>
         maximumFractionDigits: COUNT_UNITS.includes(unit) ? 0 : 3,
     });
 
+const getProductImage = (product) => {
+    if (product.image_url) {
+        return product.image_url;
+    }
+
+    if (product.image_path) {
+        return (
+            "/storage/" +
+            product.image_path
+                .split("/")
+                .map((part) => encodeURIComponent(part))
+                .join("/")
+        );
+    }
+
+    return null;
+};
+
+function ProductImage({ product }) {
+    const imageUrl = getProductImage(product);
+    const [imageFailed, setImageFailed] = useState(false);
+
+    return (
+        <div className="cashier-pos-product-media">
+            {imageUrl && !imageFailed ? (
+                <img
+                    src={imageUrl}
+                    alt={product.name}
+                    className="cashier-pos-product-image"
+                    loading="lazy"
+                    onError={() => setImageFailed(true)}
+                />
+            ) : (
+                <div className="cashier-pos-product-placeholder is-visible">
+                    <svg
+                        width="30"
+                        height="30"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        strokeWidth="1.5"
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                    >
+                        <path d="m3 7 9-4 9 4-9 4-9-4Z" />
+                        <path d="M3 7v10l9 4 9-4V7" />
+                        <path d="M12 11v10" />
+                    </svg>
+                </div>
+            )}
+        </div>
+    );
+}
+
 export default function Index({
     products = [],
     categories = [],
@@ -149,6 +203,7 @@ export default function Index({
         setCart((previous) =>
             previous.filter((item) => item.id !== id)
         );
+
         setMessage("");
     };
 
@@ -277,22 +332,9 @@ export default function Index({
                                             }
                                             disabled={outOfStock}
                                         >
-                                            <div className="cashier-pos-product-icon">
-                                                <svg
-                                                    width="30"
-                                                    height="30"
-                                                    viewBox="0 0 24 24"
-                                                    fill="none"
-                                                    stroke="currentColor"
-                                                    strokeWidth="1.5"
-                                                    strokeLinecap="round"
-                                                    strokeLinejoin="round"
-                                                >
-                                                    <path d="m3 7 9-4 9 4-9 4-9-4Z" />
-                                                    <path d="M3 7v10l9 4 9-4V7" />
-                                                    <path d="M12 11v10" />
-                                                </svg>
-                                            </div>
+                                            <ProductImage
+                                                product={product}
+                                            />
 
                                             <span className="cashier-pos-product-name">
                                                 {product.name}
@@ -367,6 +409,7 @@ export default function Index({
                                     </div>
 
                                     <strong>Your cart is empty</strong>
+
                                     <p>
                                         Select a product to add it
                                         to the current order.
@@ -380,6 +423,7 @@ export default function Index({
                                     >
                                         <div className="cashier-pos-cart-item-info">
                                             <strong>{item.name}</strong>
+
                                             <span>
                                                 {money(item.price)} each
                                             </span>

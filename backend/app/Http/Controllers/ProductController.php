@@ -10,9 +10,11 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
+use Throwable;
 
 class ProductController extends Controller
 {
@@ -68,6 +70,14 @@ class ProductController extends Controller
             ->paginate(10)
             ->withQueryString();
 
+        $products->through(function ($product) {
+            $product->image_url = $product->image_path
+                ? Storage::disk('public')->url($product->image_path)
+                : null;
+
+            return $product;
+        });
+
         $categories = Category::query()
             ->where('is_active', true)
             ->orderBy('name')
@@ -93,19 +103,15 @@ class ProductController extends Controller
     {
         if (!$category->is_active) {
             throw ValidationException::withMessages([
-                'category_id' =>
-                    'Please select an active category.',
+                'category_id' => 'Please select an active category.',
             ]);
         }
 
-        $prefix = strtoupper(
-            trim((string) $category->sku_prefix)
-        );
+        $prefix = strtoupper(trim((string) $category->sku_prefix));
 
         if ($prefix === '') {
             throw ValidationException::withMessages([
-                'category_id' =>
-                    'This category does not have an SKU prefix yet.',
+                'category_id' => 'This category does not have an SKU prefix yet.',
             ]);
         }
 
@@ -115,9 +121,7 @@ class ProductController extends Controller
 
         $highestNumber = 0;
 
-        $pattern = '/^' .
-            preg_quote($prefix, '/') .
-            '-(\d+)$/i';
+        $pattern = '/^' . preg_quote($prefix, '/') . '-(\d+)$/i';
 
         foreach ($existingSkus as $existingSku) {
             if (preg_match($pattern, $existingSku, $matches)) {
@@ -184,8 +188,7 @@ class ProductController extends Controller
             throw ValidationException::withMessages([
                 'price' =>
                     'Selling price cannot be lower than the latest supplier purchase cost of ₱' .
-                    number_format($costCents / 100, 2) .
-                    '.',
+                    number_format($costCents / 100, 2) . '.',
             ]);
         }
     }
@@ -199,55 +202,43 @@ class ProductController extends Controller
                 '=',
                 'stock_in_receipts.stock_movement_id'
             )
-            ->where(
-                'stock_movements.product_id',
-                $productId
-            )
-            ->whereNotNull(
-                'stock_in_receipts.unit_cost'
-            )
-            ->orderByDesc(
-                'stock_in_receipts.received_at'
-            )
-            ->orderByDesc(
-                'stock_in_receipts.id'
-            )
+            ->where('stock_movements.product_id', $productId)
+            ->whereNotNull('stock_in_receipts.unit_cost')
+            ->orderByDesc('stock_in_receipts.received_at')
+            ->orderByDesc('stock_in_receipts.id')
             ->value('stock_in_receipts.unit_cost');
 
-        return $cost === null
-            ? null
-            : (string) $cost;
+        return $cost === null ? null : (string) $cost;
+    }
+
+    private function imageRules(): array
+    {
+        return [
+            'nullable',
+            'image',
+            'mimes:jpg,jpeg,png,webp',
+            'max:2048',
+        ];
     }
 
     public function store(Request $request): RedirectResponse
     {
         $request->merge([
-            'name' => trim(
-                (string) $request->input('name', '')
-            ),
+            'name' => trim((string) $request->input('name', '')),
             'description' => trim(
                 (string) $request->input('description', '')
             ) ?: null,
         ]);
 
         $validated = $request->validate([
-            'name' => [
-                'required',
-                'string',
-                'min:3',
-                'max:255',
-            ],
+            'name' => ['required', 'string', 'min:3', 'max:255'],
             'category_id' => [
                 'required',
                 'integer',
                 Rule::exists('categories', 'id')
                     ->where('is_active', true),
             ],
-            'description' => [
-                'nullable',
-                'string',
-                'max:5000',
-            ],
+            'description' => ['nullable', 'string', 'max:5000'],
             'price' => [
                 'required',
                 'numeric',
@@ -267,94 +258,81 @@ class ProductController extends Controller
                 'max:999999999.999',
                 'decimal:0,3',
             ],
-            'is_active' => [
-                'required',
-                'boolean',
-            ],
+            'is_active' => ['required', 'boolean'],
+            'image' => $this->imageRules(),
         ], [
-            'name.required' =>
-                'Product name is required.',
-            'name.min' =>
-                'Product name must have at least 3 characters.',
-            'category_id.required' =>
-                'Please select a product category.',
-            'category_id.exists' =>
-                'Please select an active category.',
-            'price.required' =>
-                'Product price is required.',
-            'price.numeric' =>
-                'Enter a valid product price.',
-            'price.decimal' =>
-                'Price can have up to 2 decimal places.',
-            'unit_of_measure.required' =>
-                'Please select a unit of measurement.',
-            'unit_of_measure.in' =>
-                'The selected unit of measurement is invalid.',
-            'reorder_level.required' =>
-                'Reorder level is required.',
-            'reorder_level.numeric' =>
-                'Reorder level must be a valid number.',
-            'reorder_level.min' =>
-                'Reorder level cannot be negative.',
-            'reorder_level.decimal' =>
-                'Reorder level can have up to 3 decimal places.',
-            'is_active.required' =>
-                'Please select a product status.',
+            'name.required' => 'Product name is required.',
+            'name.min' => 'Product name must have at least 3 characters.',
+            'category_id.required' => 'Please select a product category.',
+            'category_id.exists' => 'Please select an active category.',
+            'price.required' => 'Product price is required.',
+            'price.numeric' => 'Enter a valid product price.',
+            'price.decimal' => 'Price can have up to 2 decimal places.',
+            'unit_of_measure.required' => 'Please select a unit of measurement.',
+            'unit_of_measure.in' => 'The selected unit of measurement is invalid.',
+            'reorder_level.required' => 'Reorder level is required.',
+            'reorder_level.numeric' => 'Reorder level must be a valid number.',
+            'reorder_level.min' => 'Reorder level cannot be negative.',
+            'reorder_level.decimal' => 'Reorder level can have up to 3 decimal places.',
+            'is_active.required' => 'Please select a product status.',
+            'image.image' => 'The uploaded file must be an image.',
+            'image.mimes' => 'Only JPG, JPEG, PNG, and WEBP images are allowed.',
+            'image.max' => 'Product image must not exceed 2 MB.',
         ]);
 
-        DB::transaction(function () use ($validated) {
-            $category = Category::query()
-                ->whereKey($validated['category_id'])
-                ->where('is_active', true)
-                ->lockForUpdate()
-                ->first();
+        $imagePath = null;
 
-            if (!$category) {
-                throw ValidationException::withMessages([
-                    'category_id' =>
-                        'Please select an active category.',
-                ]);
+        try {
+            DB::transaction(function () use (
+                $validated,
+                $request,
+                &$imagePath
+            ) {
+                $category = Category::query()
+                    ->whereKey($validated['category_id'])
+                    ->where('is_active', true)
+                    ->lockForUpdate()
+                    ->first();
+
+                if (!$category) {
+                    throw ValidationException::withMessages([
+                        'category_id' => 'Please select an active category.',
+                    ]);
+                }
+
+                $product = new Product();
+
+                $product->sku = $this->generateNextSku($category);
+                $product->name = $validated['name'];
+                $product->category_id = $category->id;
+                $product->description = $validated['description'] ?? null;
+                $product->purchase_cost = null;
+                $product->price = $validated['price'];
+                $product->unit_of_measure = $validated['unit_of_measure'];
+                $product->reorder_level = $validated['reorder_level'];
+                $product->quantity = 0;
+                $product->is_active = $validated['is_active'];
+
+                if ($request->hasFile('image')) {
+                    $imagePath = $request->file('image')
+                        ->store('products', 'public');
+
+                    $product->image_path = $imagePath;
+                }
+
+                $product->save();
+            }, 3);
+        } catch (Throwable $exception) {
+            if ($imagePath) {
+                Storage::disk('public')->delete($imagePath);
             }
 
-            $product = new Product();
-
-            $product->sku =
-                $this->generateNextSku($category);
-
-            $product->name =
-                $validated['name'];
-
-            $product->category_id =
-                $category->id;
-
-            $product->description =
-                $validated['description'] ?? null;
-
-            $product->purchase_cost = null;
-
-            $product->price =
-                $validated['price'];
-
-            $product->unit_of_measure =
-                $validated['unit_of_measure'];
-
-            $product->reorder_level =
-                $validated['reorder_level'];
-
-            $product->quantity = 0;
-
-            $product->is_active =
-                $validated['is_active'];
-
-            $product->save();
-        }, 3);
+            throw $exception;
+        }
 
         return redirect()
             ->route('inventory.products.index')
-            ->with(
-                'success',
-                'Product added successfully.'
-            );
+            ->with('success', 'Product added successfully.');
     }
 
     public function update(
@@ -362,31 +340,16 @@ class ProductController extends Controller
         Product $product
     ): RedirectResponse {
         $request->merge([
-            'name' => trim(
-                (string) $request->input('name', '')
-            ),
+            'name' => trim((string) $request->input('name', '')),
             'description' => trim(
                 (string) $request->input('description', '')
             ) ?: null,
         ]);
 
         $validated = $request->validate([
-            'name' => [
-                'required',
-                'string',
-                'min:3',
-                'max:255',
-            ],
-            'category_id' => [
-                'sometimes',
-                'nullable',
-                'integer',
-            ],
-            'description' => [
-                'nullable',
-                'string',
-                'max:5000',
-            ],
+            'name' => ['required', 'string', 'min:3', 'max:255'],
+            'category_id' => ['sometimes', 'nullable', 'integer'],
+            'description' => ['nullable', 'string', 'max:5000'],
             'price' => [
                 'required',
                 'numeric',
@@ -406,151 +369,152 @@ class ProductController extends Controller
                 'max:999999999.999',
                 'decimal:0,3',
             ],
-            'is_active' => [
-                'required',
-                'boolean',
-            ],
+            'is_active' => ['required', 'boolean'],
+            'image' => $this->imageRules(),
+            'remove_image' => ['sometimes', 'boolean'],
         ], [
-            'name.required' =>
-                'Product name is required.',
-            'name.min' =>
-                'Product name must have at least 3 characters.',
-            'category_id.integer' =>
-                'Please select a valid category.',
-            'price.required' =>
-                'Product price is required.',
-            'price.numeric' =>
-                'Enter a valid product price.',
-            'price.decimal' =>
-                'Price can have up to 2 decimal places.',
-            'unit_of_measure.required' =>
-                'Please select a unit of measurement.',
-            'unit_of_measure.in' =>
-                'The selected unit of measurement is invalid.',
-            'reorder_level.required' =>
-                'Reorder level is required.',
-            'reorder_level.numeric' =>
-                'Reorder level must be a valid number.',
-            'reorder_level.min' =>
-                'Reorder level cannot be negative.',
-            'reorder_level.decimal' =>
-                'Reorder level can have up to 3 decimal places.',
+            'name.required' => 'Product name is required.',
+            'name.min' => 'Product name must have at least 3 characters.',
+            'category_id.integer' => 'Please select a valid category.',
+            'price.required' => 'Product price is required.',
+            'price.numeric' => 'Enter a valid product price.',
+            'price.decimal' => 'Price can have up to 2 decimal places.',
+            'unit_of_measure.required' => 'Please select a unit of measurement.',
+            'unit_of_measure.in' => 'The selected unit of measurement is invalid.',
+            'reorder_level.required' => 'Reorder level is required.',
+            'reorder_level.numeric' => 'Reorder level must be a valid number.',
+            'reorder_level.min' => 'Reorder level cannot be negative.',
+            'reorder_level.decimal' => 'Reorder level can have up to 3 decimal places.',
+            'image.image' => 'The uploaded file must be an image.',
+            'image.mimes' => 'Only JPG, JPEG, PNG, and WEBP images are allowed.',
+            'image.max' => 'Product image must not exceed 2 MB.',
         ]);
 
-        DB::transaction(function () use ($validated, $product) {
-            $lockedProduct = Product::query()
-                ->whereKey($product->id)
-                ->lockForUpdate()
-                ->firstOrFail();
+        $newImagePath = null;
+        $oldImagePath = null;
 
-            if (array_key_exists('category_id', $validated)) {
-                $newCategoryId =
-                    $validated['category_id'];
+        try {
+            DB::transaction(function () use (
+                $validated,
+                $request,
+                $product,
+                &$newImagePath,
+                &$oldImagePath
+            ) {
+                $lockedProduct = Product::query()
+                    ->whereKey($product->id)
+                    ->lockForUpdate()
+                    ->firstOrFail();
 
-                if ($newCategoryId !== null) {
-                    $isCurrentCategory =
-                        (int) $newCategoryId ===
-                        (int) $lockedProduct->category_id;
+                if (array_key_exists('category_id', $validated)) {
+                    $newCategoryId = $validated['category_id'];
 
-                    if (!$isCurrentCategory) {
-                        $activeCategoryExists = Category::query()
-                            ->whereKey($newCategoryId)
-                            ->where('is_active', true)
-                            ->exists();
+                    if ($newCategoryId !== null) {
+                        $isCurrentCategory =
+                            (int) $newCategoryId ===
+                            (int) $lockedProduct->category_id;
 
-                        if (!$activeCategoryExists) {
-                            throw ValidationException::withMessages([
-                                'category_id' =>
-                                    'Please select an active category.',
-                            ]);
+                        $categoryQuery = Category::query()
+                            ->whereKey($newCategoryId);
+
+                        if (!$isCurrentCategory) {
+                            $categoryQuery->where('is_active', true);
                         }
-                    } else {
-                        $categoryExists = Category::query()
-                            ->whereKey($newCategoryId)
-                            ->exists();
 
-                        if (!$categoryExists) {
+                        if (!$categoryQuery->exists()) {
                             throw ValidationException::withMessages([
-                                'category_id' =>
-                                    'The selected category no longer exists.',
+                                'category_id' => 'Please select a valid active category.',
                             ]);
                         }
                     }
                 }
-            }
 
-            $unitChanged =
-                $validated['unit_of_measure'] !==
-                $lockedProduct->unit_of_measure;
+                $unitChanged =
+                    $validated['unit_of_measure'] !==
+                    $lockedProduct->unit_of_measure;
 
-            if ($unitChanged) {
-                $hasExistingStock =
-                    (float) $lockedProduct->quantity > 0;
+                if ($unitChanged) {
+                    $hasExistingStock =
+                        (float) $lockedProduct->quantity > 0;
 
-                $hasStockHistory =
-                    $lockedProduct
-                        ->stockMovements()
-                        ->exists();
+                    $hasStockHistory =
+                        $lockedProduct->stockMovements()->exists();
 
-                if ($hasExistingStock || $hasStockHistory) {
-                    throw ValidationException::withMessages([
-                        'unit_of_measure' =>
-                            'The unit of measurement cannot be changed because this product already has inventory records. Create a new product with the correct unit instead.',
-                    ]);
+                    if ($hasExistingStock || $hasStockHistory) {
+                        throw ValidationException::withMessages([
+                            'unit_of_measure' =>
+                                'The unit of measurement cannot be changed because this product already has inventory records. Create a new product with the correct unit instead.',
+                        ]);
+                    }
                 }
-            }
 
-            $latestReceiptCost = $this->latestReceiptCost(
-                $lockedProduct->id
-            );
-
-            if ($latestReceiptCost !== null) {
-                $this->validatePricing(
-                    (string) $validated['price'],
-                    $latestReceiptCost
+                $latestReceiptCost = $this->latestReceiptCost(
+                    $lockedProduct->id
                 );
+
+                if ($latestReceiptCost !== null) {
+                    $this->validatePricing(
+                        (string) $validated['price'],
+                        $latestReceiptCost
+                    );
+                }
+
+                $lockedProduct->name = $validated['name'];
+
+                if (array_key_exists('category_id', $validated)) {
+                    $lockedProduct->category_id =
+                        $validated['category_id'];
+                }
+
+                $lockedProduct->description =
+                    $validated['description'] ?? null;
+
+                $lockedProduct->price = $validated['price'];
+
+                $lockedProduct->unit_of_measure =
+                    $validated['unit_of_measure'];
+
+                $lockedProduct->reorder_level =
+                    $validated['reorder_level'];
+
+                $lockedProduct->is_active =
+                    $validated['is_active'];
+
+                if ($request->hasFile('image')) {
+                    $newImagePath = $request->file('image')
+                        ->store('products', 'public');
+
+                    $oldImagePath = $lockedProduct->image_path;
+                    $lockedProduct->image_path = $newImagePath;
+                } elseif ($request->boolean('remove_image')) {
+                    $oldImagePath = $lockedProduct->image_path;
+                    $lockedProduct->image_path = null;
+                }
+
+                $lockedProduct->save();
+            }, 3);
+        } catch (Throwable $exception) {
+            if ($newImagePath) {
+                Storage::disk('public')->delete($newImagePath);
             }
 
-            $lockedProduct->name =
-                $validated['name'];
+            throw $exception;
+        }
 
-            if (array_key_exists('category_id', $validated)) {
-                $lockedProduct->category_id =
-                    $validated['category_id'];
-            }
-
-            $lockedProduct->description =
-                $validated['description'] ?? null;
-
-            $lockedProduct->price =
-                $validated['price'];
-
-            $lockedProduct->unit_of_measure =
-                $validated['unit_of_measure'];
-
-            $lockedProduct->reorder_level =
-                $validated['reorder_level'];
-
-            $lockedProduct->is_active =
-                $validated['is_active'];
-
-            $lockedProduct->save();
-        }, 3);
+        if ($oldImagePath) {
+            Storage::disk('public')->delete($oldImagePath);
+        }
 
         return redirect()
             ->route('inventory.products.index')
-            ->with(
-                'success',
-                'Product updated successfully.'
-            );
+            ->with('success', 'Product updated successfully.');
     }
 
     public function archive(Product $product): RedirectResponse
     {
         if ($product->archived_at !== null) {
             return back()->withErrors([
-                'archive' =>
-                    'This product is already archived.',
+                'archive' => 'This product is already archived.',
             ]);
         }
 
@@ -561,18 +525,14 @@ class ProductController extends Controller
 
         return redirect()
             ->route('inventory.products.index')
-            ->with(
-                'success',
-                'Product archived successfully.'
-            );
+            ->with('success', 'Product archived successfully.');
     }
 
     public function restore(Product $product): RedirectResponse
     {
         if ($product->archived_at === null) {
             return back()->withErrors([
-                'restore' =>
-                    'This product is not archived.',
+                'restore' => 'This product is not archived.',
             ]);
         }
 
@@ -582,13 +542,7 @@ class ProductController extends Controller
         ])->save();
 
         return redirect()
-            ->route(
-                'inventory.products.index',
-                ['status' => 'archived']
-            )
-            ->with(
-                'success',
-                'Product restored successfully.'
-            );
+            ->route('inventory.products.index', ['status' => 'archived'])
+            ->with('success', 'Product restored successfully.');
     }
 }

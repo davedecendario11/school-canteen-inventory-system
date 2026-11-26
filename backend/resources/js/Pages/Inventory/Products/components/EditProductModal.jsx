@@ -18,8 +18,13 @@ const UNIT_OPTIONS = [
 
 const PRICE_PATTERN = /^\d+(?:\.\d{1,2})?$/;
 const QUANTITY_PATTERN = /^\d+(?:\.\d{1,3})?$/;
-
 const MAX_PRICE_CENTS = 9999999999;
+const MAX_IMAGE_SIZE = 2 * 1024 * 1024;
+const ALLOWED_IMAGE_TYPES = [
+    "image/jpeg",
+    "image/png",
+    "image/webp",
+];
 
 const toCents = (value) => {
     if (
@@ -57,6 +62,69 @@ const formatCurrency = (value) =>
         maximumFractionDigits: 2,
     }).format(value);
 
+const imageStyles = {
+    container: {
+        display: "flex",
+        alignItems: "center",
+        gap: "20px",
+        flexWrap: "wrap",
+        padding: "16px",
+        background: "#f5f8f4",
+        border: "1px solid #e5e7eb",
+        borderRadius: "8px",
+    },
+    preview: {
+        width: "112px",
+        height: "112px",
+        display: "flex",
+        alignItems: "center",
+        justifyContent: "center",
+        overflow: "hidden",
+        background: "#ffffff",
+        border: "1px solid #e5e7eb",
+        borderRadius: "7px",
+        flexShrink: 0,
+    },
+    image: {
+        width: "100%",
+        height: "100%",
+        objectFit: "contain",
+        padding: "5px",
+    },
+    placeholder: {
+        color: "#9ca3af",
+        fontSize: "12px",
+        textAlign: "center",
+        padding: "10px",
+    },
+    details: {
+        flex: "1 1 180px",
+        minWidth: 0,
+    },
+    uploadButton: {
+        display: "inline-flex",
+        alignItems: "center",
+        justifyContent: "center",
+        padding: "9px 14px",
+        background: "#166534",
+        color: "#ffffff",
+        borderRadius: "5px",
+        fontSize: "12px",
+        fontWeight: 600,
+        cursor: "pointer",
+        border: "1px solid #166534",
+    },
+    removeButton: {
+        padding: "8px 0",
+        background: "transparent",
+        color: "#b91c1c",
+        border: "none",
+        fontSize: "12px",
+        fontWeight: 600,
+        cursor: "pointer",
+    },
+};
+
 export default function EditProductModal({
     isOpen,
     onClose,
@@ -69,10 +137,14 @@ export default function EditProductModal({
     const [validationErrors, setValidationErrors] =
         useState({});
 
+    const [imagePreview, setImagePreview] = useState(null);
+
+    const [previewIsNew, setPreviewIsNew] = useState(false);
+
     const {
         data,
         setData,
-        put,
+        post,
         processing,
         errors,
         reset,
@@ -87,6 +159,8 @@ export default function EditProductModal({
         unit_of_measure: "pcs",
         reorder_level: "0",
         is_active: true,
+        image: null,
+        remove_image: false,
     });
 
     const latestUnitCostCents = toCents(
@@ -153,16 +227,31 @@ export default function EditProductModal({
                 product.reorder_level ?? "0"
             ),
             is_active: Boolean(product.is_active),
+            image: null,
+            remove_image: false,
         });
+
+        setImagePreview(product.image_url ?? null);
+        setPreviewIsNew(false);
 
         clearErrors();
         setValidationErrors({});
     }, [isOpen, product?.id]);
 
+    useEffect(() => {
+        return () => {
+            if (imagePreview?.startsWith("blob:")) {
+                URL.revokeObjectURL(imagePreview);
+            }
+        };
+    }, [imagePreview]);
+
     const resetForm = () => {
         reset();
         clearErrors();
         setValidationErrors({});
+        setImagePreview(null);
+        setPreviewIsNew(false);
         transform((formData) => formData);
     };
 
@@ -171,6 +260,84 @@ export default function EditProductModal({
 
         resetForm();
         onClose();
+    };
+
+    const handleImageChange = (event) => {
+        const file = event.target.files?.[0];
+
+        if (!file) return;
+
+        setValidationErrors((previous) => {
+            const next = { ...previous };
+            delete next.image;
+            return next;
+        });
+
+        if (errors.image) {
+            clearErrors("image");
+        }
+
+        if (!ALLOWED_IMAGE_TYPES.includes(file.type)) {
+            setValidationErrors((previous) => ({
+                ...previous,
+                image: "Only JPG, JPEG, PNG, and WEBP images are allowed.",
+            }));
+
+            event.target.value = "";
+            return;
+        }
+
+        if (file.size > MAX_IMAGE_SIZE) {
+            setValidationErrors((previous) => ({
+                ...previous,
+                image: "Product image must not exceed 2 MB.",
+            }));
+
+            event.target.value = "";
+            return;
+        }
+
+        if (imagePreview?.startsWith("blob:")) {
+            URL.revokeObjectURL(imagePreview);
+        }
+
+        setData((previous) => ({
+            ...previous,
+            image: file,
+            remove_image: false,
+        }));
+
+        setImagePreview(URL.createObjectURL(file));
+        setPreviewIsNew(true);
+    };
+
+    const handleRemoveImage = () => {
+        if (imagePreview?.startsWith("blob:")) {
+            URL.revokeObjectURL(imagePreview);
+        }
+
+        setImagePreview(null);
+        setPreviewIsNew(false);
+
+        setData((previous) => ({
+            ...previous,
+            image: null,
+            remove_image: true,
+        }));
+
+        setValidationErrors((previous) => {
+            const next = { ...previous };
+            delete next.image;
+            return next;
+        });
+
+        clearErrors("image");
+
+        const input = document.getElementById(
+            "edit-product-image"
+        );
+
+        if (input) input.value = "";
     };
 
     const validateForm = () => {
@@ -197,8 +364,7 @@ export default function EditProductModal({
         if (!sku) {
             nextErrors.sku = "Product SKU is required.";
         } else if (sku.length > 50) {
-            nextErrors.sku =
-                "SKU cannot exceed 50 characters.";
+            nextErrors.sku = "SKU cannot exceed 50 characters.";
         }
 
         if (
@@ -221,8 +387,7 @@ export default function EditProductModal({
         }
 
         if (!price) {
-            nextErrors.price =
-                "Selling price is required.";
+            nextErrors.price = "Selling price is required.";
         } else if (!hasSellingPrice) {
             nextErrors.price =
                 "Enter a valid selling price up to ₱99,999,999.99 with at most 2 decimal places.";
@@ -235,8 +400,7 @@ export default function EditProductModal({
                 "Please select a unit of measurement.";
         } else if (
             !UNIT_OPTIONS.some(
-                (unit) =>
-                    unit.value === data.unit_of_measure
+                (unit) => unit.value === data.unit_of_measure
             )
         ) {
             nextErrors.unit_of_measure =
@@ -260,6 +424,19 @@ export default function EditProductModal({
                 "Please select a valid product status.";
         }
 
+        if (
+            data.image &&
+            !ALLOWED_IMAGE_TYPES.includes(data.image.type)
+        ) {
+            nextErrors.image =
+                "Only JPG, JPEG, PNG, and WEBP images are allowed.";
+        }
+
+        if (data.image && data.image.size > MAX_IMAGE_SIZE) {
+            nextErrors.image =
+                "Product image must not exceed 2 MB.";
+        }
+
         setValidationErrors(nextErrors);
 
         return Object.keys(nextErrors).length === 0;
@@ -275,22 +452,24 @@ export default function EditProductModal({
         if (!validateForm()) return;
 
         transform((formData) => ({
+            _method: "put",
             sku: formData.sku.trim(),
             name: formData.name.trim(),
-            category_id:
-                formData.category_id || null,
+            category_id: formData.category_id || null,
             description:
                 formData.description.trim() || null,
             price: String(formData.price).trim(),
-            unit_of_measure:
-                formData.unit_of_measure,
+            unit_of_measure: formData.unit_of_measure,
             reorder_level: String(
                 formData.reorder_level
             ).trim(),
             is_active: formData.is_active,
+            image: formData.image,
+            remove_image: formData.remove_image ? "1" : "0",
         }));
 
-        put(`/inventory/products/${product.id}`, {
+        post(`/inventory/products/${product.id}`, {
+            forceFormData: true,
             preserveScroll: true,
             onSuccess: () => {
                 resetForm();
@@ -331,9 +510,123 @@ export default function EditProductModal({
                         </h3>
 
                         <p className="sc-form-section-description">
-                            Update the details used to identify
-                            this product.
+                            Update the details used to identify this
+                            product.
                         </p>
+                    </div>
+
+                    <div className="sc-form-group">
+                        <label
+                            className="sc-form-label"
+                            htmlFor="edit-product-image"
+                        >
+                            Product Image
+                            <span className="sc-form-optional">
+                                Optional
+                            </span>
+                        </label>
+
+                        <div style={imageStyles.container}>
+                            <div style={imageStyles.preview}>
+                                {imagePreview ? (
+                                    <img
+                                        src={imagePreview}
+                                        alt="Product preview"
+                                        style={imageStyles.image}
+                                    />
+                                ) : (
+                                    <div style={imageStyles.placeholder}>
+                                        No product image
+                                    </div>
+                                )}
+                            </div>
+
+                            <div style={imageStyles.details}>
+                                <p
+                                    style={{
+                                        margin: "0 0 8px",
+                                        fontSize: "13px",
+                                        fontWeight: 600,
+                                        color: "#1f2937",
+                                    }}
+                                >
+                                    {imagePreview
+                                        ? "Product image"
+                                        : "Upload product image"}
+                                </p>
+
+                                <p
+                                    style={{
+                                        margin: "0 0 12px",
+                                        fontSize: "11px",
+                                        color: "#6b7280",
+                                        lineHeight: 1.5,
+                                    }}
+                                >
+                                    JPG, PNG, or WEBP. Maximum file
+                                    size: 2 MB.
+                                </p>
+
+                                <div
+                                    style={{
+                                        display: "flex",
+                                        alignItems: "center",
+                                        gap: "14px",
+                                        flexWrap: "wrap",
+                                    }}
+                                >
+                                    <label
+                                        htmlFor="edit-product-image"
+                                        style={imageStyles.uploadButton}
+                                    >
+                                        {imagePreview
+                                            ? "Change Image"
+                                            : "Upload Image"}
+                                    </label>
+
+                                    {imagePreview && (
+                                        <button
+                                            type="button"
+                                            onClick={handleRemoveImage}
+                                            style={imageStyles.removeButton}
+                                        >
+                                            Remove Image
+                                        </button>
+                                    )}
+                                </div>
+
+                                {previewIsNew && (
+                                    <p
+                                        style={{
+                                            margin: "9px 0 0",
+                                            color: "#166534",
+                                            fontSize: "11px",
+                                        }}
+                                    >
+                                        New image selected. Save
+                                        changes to apply.
+                                    </p>
+                                )}
+                            </div>
+                        </div>
+
+                        <input
+                            id="edit-product-image"
+                            type="file"
+                            accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp"
+                            onChange={handleImageChange}
+                            style={{ display: "none" }}
+                            aria-label="Upload product image"
+                        />
+
+                        {fieldError("image") && (
+                            <p
+                                className="sc-form-error"
+                                role="alert"
+                            >
+                                {fieldError("image")}
+                            </p>
+                        )}
                     </div>
 
                     <div className="sc-form-group">
@@ -342,9 +635,7 @@ export default function EditProductModal({
                             className="sc-form-label"
                         >
                             Product Name
-                            <span className="sc-form-required">
-                                *
-                            </span>
+                            <span className="sc-form-required">*</span>
                         </label>
 
                         <input
@@ -356,22 +647,14 @@ export default function EditProductModal({
                             maxLength={255}
                             value={data.name}
                             onChange={(event) =>
-                                updateField(
-                                    "name",
-                                    event.target.value
-                                )
+                                updateField("name", event.target.value)
                             }
-                            aria-invalid={Boolean(
-                                fieldError("name")
-                            )}
+                            aria-invalid={Boolean(fieldError("name"))}
                             required
                         />
 
                         {fieldError("name") && (
-                            <p
-                                className="sc-form-error"
-                                role="alert"
-                            >
+                            <p className="sc-form-error" role="alert">
                                 {fieldError("name")}
                             </p>
                         )}
@@ -384,9 +667,7 @@ export default function EditProductModal({
                                 className="sc-form-label"
                             >
                                 SKU
-                                <span className="sc-form-required">
-                                    *
-                                </span>
+                                <span className="sc-form-required">*</span>
                             </label>
 
                             <input
@@ -400,15 +681,11 @@ export default function EditProductModal({
                             />
 
                             <p className="sc-form-help">
-                                Automatically generated product
-                                identifier.
+                                Automatically generated product identifier.
                             </p>
 
                             {fieldError("sku") && (
-                                <p
-                                    className="sc-form-error"
-                                    role="alert"
-                                >
+                                <p className="sc-form-error" role="alert">
                                     {fieldError("sku")}
                                 </p>
                             )}
@@ -436,15 +713,11 @@ export default function EditProductModal({
                                     fieldError("category_id")
                                 )}
                             >
-                                <option value="">
-                                    Uncategorized
-                                </option>
+                                <option value="">Uncategorized</option>
 
                                 {currentCategoryMissing && (
                                     <option
-                                        value={String(
-                                            product.category_id
-                                        )}
+                                        value={String(product.category_id)}
                                     >
                                         {currentCategory?.name ??
                                             "Current category"}
@@ -452,25 +725,18 @@ export default function EditProductModal({
                                     </option>
                                 )}
 
-                                {categories.map(
-                                    (category) => (
-                                        <option
-                                            key={category.id}
-                                            value={String(
-                                                category.id
-                                            )}
-                                        >
-                                            {category.name}
-                                        </option>
-                                    )
-                                )}
+                                {categories.map((category) => (
+                                    <option
+                                        key={category.id}
+                                        value={String(category.id)}
+                                    >
+                                        {category.name}
+                                    </option>
+                                ))}
                             </select>
 
                             {fieldError("category_id") && (
-                                <p
-                                    className="sc-form-error"
-                                    role="alert"
-                                >
+                                <p className="sc-form-error" role="alert">
                                     {fieldError("category_id")}
                                 </p>
                             )}
@@ -507,10 +773,7 @@ export default function EditProductModal({
                         />
 
                         {fieldError("description") && (
-                            <p
-                                className="sc-form-error"
-                                role="alert"
-                            >
+                            <p className="sc-form-error" role="alert">
                                 {fieldError("description")}
                             </p>
                         )}
@@ -524,8 +787,8 @@ export default function EditProductModal({
                         </h3>
 
                         <p className="sc-form-section-description">
-                            Define how this product is measured
-                            and monitored in your inventory.
+                            Define how this product is measured and
+                            monitored in your inventory.
                         </p>
                     </div>
 
@@ -536,9 +799,7 @@ export default function EditProductModal({
                                 className="sc-form-label"
                             >
                                 Unit of Measurement
-                                <span className="sc-form-required">
-                                    *
-                                </span>
+                                <span className="sc-form-required">*</span>
                             </label>
 
                             <select
@@ -552,9 +813,7 @@ export default function EditProductModal({
                                     )
                                 }
                                 aria-invalid={Boolean(
-                                    fieldError(
-                                        "unit_of_measure"
-                                    )
+                                    fieldError("unit_of_measure")
                                 )}
                                 required
                             >
@@ -569,18 +828,12 @@ export default function EditProductModal({
                             </select>
 
                             <p className="sc-form-help">
-                                Keep one consistent unit for
-                                this product.
+                                Keep one consistent unit for this product.
                             </p>
 
                             {fieldError("unit_of_measure") && (
-                                <p
-                                    className="sc-form-error"
-                                    role="alert"
-                                >
-                                    {fieldError(
-                                        "unit_of_measure"
-                                    )}
+                                <p className="sc-form-error" role="alert">
+                                    {fieldError("unit_of_measure")}
                                 </p>
                             )}
                         </div>
@@ -591,9 +844,7 @@ export default function EditProductModal({
                                 className="sc-form-label"
                             >
                                 Reorder Level
-                                <span className="sc-form-required">
-                                    *
-                                </span>
+                                <span className="sc-form-required">*</span>
                             </label>
 
                             <input
@@ -612,9 +863,7 @@ export default function EditProductModal({
                                     )
                                 }
                                 aria-invalid={Boolean(
-                                    fieldError(
-                                        "reorder_level"
-                                    )
+                                    fieldError("reorder_level")
                                 )}
                                 required
                             />
@@ -625,13 +874,8 @@ export default function EditProductModal({
                             </p>
 
                             {fieldError("reorder_level") && (
-                                <p
-                                    className="sc-form-error"
-                                    role="alert"
-                                >
-                                    {fieldError(
-                                        "reorder_level"
-                                    )}
+                                <p className="sc-form-error" role="alert">
+                                    {fieldError("reorder_level")}
                                 </p>
                             )}
                         </div>
@@ -651,12 +895,12 @@ export default function EditProductModal({
                             </p>
 
                             <p className="sc-form-notice-description">
-                                Use one consistent measurement
-                                unit for each product. Weight-based
-                                and volume-based products support
-                                decimal quantities. Products with
-                                existing inventory history cannot
-                                have their measurement unit changed.
+                                Use one consistent measurement unit for
+                                each product. Weight-based and
+                                volume-based products support decimal
+                                quantities. Products with existing
+                                inventory history cannot have their
+                                measurement unit changed.
                             </p>
                         </div>
                     </div>
@@ -670,9 +914,9 @@ export default function EditProductModal({
 
                         <p className="sc-form-section-description">
                             Supplier purchase cost is automatically
-                            retrieved from Stock In records.
-                            The selling price must not be lower
-                            than the latest recorded cost.
+                            retrieved from Stock In records. The selling
+                            price must not be lower than the latest
+                            recorded cost.
                         </p>
                     </div>
 
@@ -688,9 +932,7 @@ export default function EditProductModal({
                         </label>
 
                         <div className="sc-form-price">
-                            <span className="sc-form-currency">
-                                ₱
-                            </span>
+                            <span className="sc-form-currency">₱</span>
 
                             <input
                                 id="edit-product-purchase-cost"
@@ -699,8 +941,7 @@ export default function EditProductModal({
                                 value={
                                     hasRecordedPurchaseCost
                                         ? (
-                                              latestUnitCostCents /
-                                              100
+                                              latestUnitCostCents / 100
                                           ).toFixed(2)
                                         : "Not yet recorded"
                                 }
@@ -739,15 +980,11 @@ export default function EditProductModal({
                             className="sc-form-label"
                         >
                             Selling Price
-                            <span className="sc-form-required">
-                                *
-                            </span>
+                            <span className="sc-form-required">*</span>
                         </label>
 
                         <div className="sc-form-price">
-                            <span className="sc-form-currency">
-                                ₱
-                            </span>
+                            <span className="sc-form-currency">₱</span>
 
                             <input
                                 id="edit-product-price"
@@ -778,8 +1015,8 @@ export default function EditProductModal({
                         </div>
 
                         <p className="sc-form-help">
-                            Enter the selling price with up to
-                            2 decimal places.
+                            Enter the selling price with up to 2 decimal
+                            places.
                         </p>
 
                         {sellingPriceBelowCost && (
@@ -797,26 +1034,20 @@ export default function EditProductModal({
                         )}
 
                         {fieldError("price") &&
-                            fieldError("price") !==
-                                pricingWarning && (
-                                <p
-                                    className="sc-form-error"
-                                    role="alert"
-                                >
+                            fieldError("price") !== pricingWarning && (
+                                <p className="sc-form-error" role="alert">
                                     {fieldError("price")}
                                 </p>
                             )}
 
                         {!sellingPriceBelowCost &&
-                            estimatedGrossProfitCents !==
-                                null && (
+                            estimatedGrossProfitCents !== null && (
                                 <p className="sc-form-help">
-                                    Estimated gross profit per unit
-                                    based on latest supplier cost:{" "}
+                                    Estimated gross profit per unit based
+                                    on latest supplier cost:{" "}
                                     <strong>
                                         {formatCurrency(
-                                            estimatedGrossProfitCents /
-                                                100
+                                            estimatedGrossProfitCents / 100
                                         )}
                                     </strong>
                                 </p>
@@ -824,9 +1055,9 @@ export default function EditProductModal({
 
                         {!hasRecordedPurchaseCost && (
                             <p className="sc-form-help">
-                                Estimated gross profit will be
-                                available once a supplier purchase
-                                cost is recorded through Stock In.
+                                Estimated gross profit will be available
+                                once a supplier purchase cost is recorded
+                                through Stock In.
                             </p>
                         )}
                     </div>
@@ -839,8 +1070,7 @@ export default function EditProductModal({
                         </h3>
 
                         <p className="sc-form-section-description">
-                            Control whether this product can
-                            be sold.
+                            Control whether this product can be sold.
                         </p>
                     </div>
 
@@ -850,9 +1080,7 @@ export default function EditProductModal({
                             className="sc-form-label"
                         >
                             Product Status
-                            <span className="sc-form-required">
-                                *
-                            </span>
+                            <span className="sc-form-required">*</span>
                         </label>
 
                         <select
@@ -870,13 +1098,8 @@ export default function EditProductModal({
                             )}
                             required
                         >
-                            <option value="1">
-                                Active
-                            </option>
-
-                            <option value="0">
-                                Inactive
-                            </option>
+                            <option value="1">Active</option>
+                            <option value="0">Inactive</option>
                         </select>
 
                         <p className="sc-form-help">
@@ -886,10 +1109,7 @@ export default function EditProductModal({
                         </p>
 
                         {fieldError("is_active") && (
-                            <p
-                                className="sc-form-error"
-                                role="alert"
-                            >
+                            <p className="sc-form-error" role="alert">
                                 {fieldError("is_active")}
                             </p>
                         )}
@@ -910,20 +1130,16 @@ export default function EditProductModal({
                         </p>
 
                         <p className="sc-form-notice-description">
-                            Current stock is managed separately
-                            through Stock In and Stock Out.
-                            Changes to inventory quantities are
-                            recorded in stock movement history
-                            to maintain accurate inventory records.
+                            Current stock is managed separately through
+                            Stock In and Stock Out. Changes to inventory
+                            quantities are recorded in stock movement
+                            history to maintain accurate inventory records.
                         </p>
                     </div>
                 </div>
 
                 {errors.product && (
-                    <p
-                        className="sc-form-error"
-                        role="alert"
-                    >
+                    <p className="sc-form-error" role="alert">
                         {errors.product}
                     </p>
                 )}
@@ -931,9 +1147,7 @@ export default function EditProductModal({
 
             <SuccessModal
                 isOpen={isSuccessModalOpen}
-                onClose={() =>
-                    setIsSuccessModalOpen(false)
-                }
+                onClose={() => setIsSuccessModalOpen(false)}
                 title="Product Updated Successfully!"
                 message="The product information has been updated."
                 buttonLabel="Done"
