@@ -1,0 +1,1867 @@
+
+.cashier-orders-page {
+    --orders-primary: #166534;
+    --orders-green: #22C55E;
+    --orders-light-green: #DCFCE7;
+    --orders-background: #F5F8F4;
+    --orders-white: #FFFFFF;
+    --orders-text: #1F2937;
+    --orders-muted: #6B7280;
+    --orders-border: #E5E7EB;
+    --orders-danger: #DC2626;
+    --orders-radius: 12px;
+    --orders-shadow: 0 2px 8px rgba(31, 41, 55, 0.04);
+
+    width: 100%;
+    max-width: 1800px;
+    margin: 0 auto;
+    color: var(--orders-text);
+}
+
+.cashier-orders-page *,
+.cashier-orders-page *::before,
+.cashier-orders-page *::after {
+    box-sizing: border-box;
+}
+
+.cashier-orders-heading {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 16px;
+    margin-bottom: 24px;
+}
+
+.cashier-orders-heading h1 {
+    margin: 0 0 6px;
+    color: var(--orders-text);
+    font-size: 26px;
+    font-weight: 700;
+    letter-spacing: -0.6px;
+}
+
+.cashier-orders-heading p {
+    margin: 0;
+    color: var(--orders-muted);
+    font-size: 13px;
+    line-height: 1.6;
+}
+
+.cashier-orders-new-sale {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    min-height: 42px;
+    padding: 10px 18px;
+    border: 1px solid var(--orders-primary);
+    border-radius: 9px;
+    background: var(--orders-primary);
+    color: var(--orders-white);
+    font-size: 13px;
+    font-weight: 600;
+    text-decoration: none;
+    white-space: nowrap;
+    transition: background 0.2s, border-color 0.2s, transform 0.2s;
+}
+
+.cashier-orders-new-sale:hover {
+    background: #14532D;
+    border-color: #14532D;
+    color: var(--orders-white);
+}
+
+.cashier-orders-new-sale:active {
+    transform: scale(0.98);
+}
+
+.cashier-orders-stats {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 16px;
+    margin-bottom: 24px;
+}
+
+.cashier-orders-stat-card {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    min-height: 142px;
+    padding: 18px 20px;
+    border: 1px solid var(--orders-border);
+    border-radius: var(--orders-radius);
+    background: var(--orders-white);
+    box-shadow: var(--orders-shadow);
+    transition: border-color 0.2s, box-shadow 0.2s, transform 0.2s;
+}
+
+.cashier-orders-stat-card:hover {
+    border-color: #BBF7D0;
+    box-shadow: 0 5px 15px rgba(22, 101, 52, 0.06);
+    transform: translateY(-2px);
+}
+
+.cashier-orders-stat-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 10px;
+}
+
+.cashier-orders-stat-label {
+    color: var(--orders-muted);
+    font-size: 12px;
+    font-weight: 600;
+    line-height: 1.4;
+}
+
+.cashier-orders-stat-icon {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 42px;
+    height: 42px;
+    flex-shrink: 0;
+    border-radius: 10px;
+}
+
+.cashier-orders-stat-icon.green {
+    background: #DCFCE7;
+    color: #166534;
+}
+
+.cashier-orders-stat-icon.blue {
+    background: #DBEAFE;
+    color: #2563EB;
+}
+
+.cashier-orders-stat-icon.amber {
+    background: #FEF3C7;
+    color: #B45309;
+}
+
+.cashier-orders-stat-icon.red {
+    background: #FEE2E2;
+    color: #DC2626;
+}
+
+.cashier-orders-stat-icon.purple {
+    background: #F3E8FF;
+    color: #9333EA;
+}
+
+.cashier-orders-stat-value {
+    display: block;
+    margin-bottom: 6px;
+    color: var(--orders-text);
+    font-size: 27px;
+    font-weight: 750;
+    line-height: 1.3;
+    letter-spacing: -0.7px;
+    overflow-wrap: anywhere;
+    font-variant-numeric: tabular-nums;
+}
+
+.cashier-orders-stat-card:last-child .cashier-orders-stat-value {
+    color: var(--orders-primary);
+}
+
+.cashier-orders-stat-description {
+    margin: 0;
+    color: var(--orders-muted);
+    font-size: 11px;
+    line-height: 1.5;
+}
+
+.cashier-orders-panel {
+    min-width: 0;
+    overflow: hidden;
+    border: 1px solid var(--orders-border);
+    border-radius: var(--orders-radius);
+    background: var(--orders-white);
+    box-shadow: var(--orders-shadow);
+}
+
+.cashier-orders-panel-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 12px;
+    padding: 21px 22px;
+    border-bottom: 1px solid var(--orders-border);
+}
+
+.cashier-orders-panel-header h2 {
+    margin: 0 0 5px;
+    color: var(--orders-text);
+    font-size: 16px;
+    font-weight: 700;
+}
+
+.cashier-orders-panel-header p {
+    margin: 0;
+    color: var(--orders-muted);
+    font-size: 12px;
+    line-height: 1.5;
+}
+
+.cashier-orders-record-count {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 6px 11px;
+    border: 1px solid var(--orders-border);
+    border-radius: 7px;
+    background: #F9FAFB;
+    color: var(--orders-muted);
+    font-size: 11px;
+    font-weight: 600;
+    white-space: nowrap;
+}
+
+.cashier-orders-filters {
+    padding: 20px 22px;
+    border-bottom: 1px solid var(--orders-border);
+}
+
+.cashier-orders-filter-fields {
+    display: grid;
+    grid-template-columns:
+        minmax(200px, 1.7fr)
+        minmax(120px, 0.9fr)
+        minmax(135px, 1fr)
+        minmax(135px, 1fr)
+        auto;
+    align-items: end;
+    gap: 12px;
+}
+
+.cashier-orders-filter-group {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    min-width: 0;
+}
+
+.cashier-orders-filter-group label {
+    color: var(--orders-text);
+    font-size: 12px;
+    font-weight: 600;
+}
+
+.cashier-orders-search {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    width: 100%;
+    min-width: 0;
+    height: 42px;
+    padding: 0 12px;
+    border: 1px solid var(--orders-border);
+    border-radius: 8px;
+    background: var(--orders-white);
+    color: var(--orders-muted);
+    transition: border-color 0.2s, box-shadow 0.2s;
+}
+
+.cashier-orders-search svg {
+    flex-shrink: 0;
+}
+
+.cashier-orders-search:focus-within {
+    border-color: var(--orders-primary);
+    box-shadow: 0 0 0 3px rgba(22, 101, 52, 0.09);
+}
+
+.cashier-orders-search input {
+    flex: 1;
+    width: 100%;
+    min-width: 0;
+    height: 100%;
+    padding: 0;
+    border: none;
+    outline: none;
+    background: transparent;
+    color: var(--orders-text);
+    font: inherit;
+    font-size: 12px;
+}
+
+.cashier-orders-search input::placeholder {
+    color: #9CA3AF;
+}
+
+.cashier-orders-filter-group select,
+.cashier-orders-filter-group input[type="date"] {
+    width: 100%;
+    min-width: 0;
+    height: 42px;
+    padding: 0 11px;
+    border: 1px solid var(--orders-border);
+    border-radius: 8px;
+    outline: none;
+    background: var(--orders-white);
+    color: var(--orders-text);
+    font: inherit;
+    font-size: 12px;
+    cursor: pointer;
+    transition: border-color 0.2s, box-shadow 0.2s;
+}
+
+.cashier-orders-filter-group select:focus,
+.cashier-orders-filter-group input[type="date"]:focus {
+    border-color: var(--orders-primary);
+    box-shadow: 0 0 0 3px rgba(22, 101, 52, 0.09);
+}
+
+.cashier-orders-filter-group input[type="date"] {
+    color-scheme: light;
+}
+
+.cashier-orders-filter-group input[type="date"]::-webkit-calendar-picker-indicator {
+    opacity: 0.65;
+    cursor: pointer;
+}
+
+.cashier-orders-filter-actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.cashier-orders-apply-button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    height: 42px;
+    padding: 0 14px;
+    border: 1px solid var(--orders-primary);
+    border-radius: 8px;
+    background: var(--orders-primary);
+    color: var(--orders-white);
+    font: inherit;
+    font-size: 12px;
+    font-weight: 600;
+    white-space: nowrap;
+    cursor: pointer;
+    transition: background 0.2s, border-color 0.2s;
+}
+
+.cashier-orders-apply-button:hover:not(:disabled) {
+    background: #14532D;
+    border-color: #14532D;
+}
+
+.cashier-orders-reset-button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 42px;
+    height: 42px;
+    flex-shrink: 0;
+    padding: 0;
+    border: 1px solid var(--orders-border);
+    border-radius: 8px;
+    background: var(--orders-white);
+    color: var(--orders-muted);
+    cursor: pointer;
+    transition: background 0.2s, border-color 0.2s, color 0.2s;
+}
+
+.cashier-orders-reset-button:hover:not(:disabled) {
+    border-color: #BBF7D0;
+    background: #F0FDF4;
+    color: var(--orders-primary);
+}
+
+.cashier-orders-apply-button:disabled,
+.cashier-orders-reset-button:disabled {
+    opacity: 0.55;
+    cursor: not-allowed;
+}
+
+.cashier-orders-filter-error {
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+    margin-top: 14px;
+    padding: 11px 13px;
+    border: 1px solid #FECACA;
+    border-radius: 8px;
+    background: #FEF2F2;
+    color: var(--orders-danger);
+    font-size: 12px;
+    line-height: 1.5;
+}
+
+.cashier-orders-filter-error svg {
+    flex-shrink: 0;
+}
+
+.cashier-orders-table-container {
+    position: relative;
+    min-width: 0;
+    transition: opacity 0.2s;
+}
+
+.cashier-orders-table-container.is-loading {
+    opacity: 0.55;
+    pointer-events: none;
+}
+
+.cashier-orders-table-wrapper {
+    width: 100%;
+    overflow-x: auto;
+    scrollbar-width: thin;
+    scrollbar-color: #D1D5DB transparent;
+}
+
+.cashier-orders-table {
+    width: 100%;
+    min-width: 790px;
+    border-collapse: collapse;
+    border-spacing: 0;
+    text-align: left;
+}
+
+.cashier-orders-table thead {
+    background: #F9FAFB;
+}
+
+.cashier-orders-table th {
+    padding: 15px 18px;
+    border-bottom: 1px solid var(--orders-border);
+    color: var(--orders-muted);
+    font-size: 11px;
+    font-weight: 650;
+    white-space: nowrap;
+}
+
+.cashier-orders-table th:first-child,
+.cashier-orders-table td:first-child {
+    padding-left: 22px;
+}
+
+.cashier-orders-table th:last-child,
+.cashier-orders-table td:last-child {
+    padding-right: 22px;
+}
+
+.cashier-orders-table td {
+    padding: 17px 18px;
+    border-bottom: 1px solid #F0F1F3;
+    color: var(--orders-text);
+    font-size: 12px;
+    vertical-align: middle;
+}
+
+.cashier-orders-table tbody tr {
+    transition: background 0.15s;
+}
+
+.cashier-orders-table tbody tr:hover {
+    background: #F8FCF8;
+}
+
+.cashier-orders-table tbody tr:last-child td {
+    border-bottom: none;
+}
+
+.cashier-orders-transaction-number {
+    color: var(--orders-primary);
+    font-size: 12px;
+    font-weight: 700;
+    white-space: nowrap;
+}
+
+.cashier-orders-transaction-date {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    white-space: nowrap;
+}
+
+.cashier-orders-transaction-date > span {
+    color: var(--orders-text);
+    font-size: 12px;
+    font-weight: 550;
+}
+
+.cashier-orders-transaction-date small {
+    color: var(--orders-muted);
+    font-size: 11px;
+}
+
+.cashier-orders-item-count {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 30px;
+    min-height: 26px;
+    padding: 4px 8px;
+    border-radius: 6px;
+    background: #F3F4F6;
+    color: var(--orders-text);
+    font-size: 11px;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+}
+
+.cashier-orders-amount {
+    color: var(--orders-text);
+    font-size: 13px;
+    font-weight: 700;
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+}
+
+.cashier-orders-payment-method {
+    color: var(--orders-text);
+    font-size: 12px;
+    font-weight: 500;
+    white-space: nowrap;
+}
+
+.cashier-orders-no-payment {
+    color: #9CA3AF;
+    font-size: 12px;
+}
+
+.cashier-orders-status {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    min-height: 27px;
+    padding: 5px 10px;
+    border: 1px solid transparent;
+    border-radius: 6px;
+    font-size: 10px;
+    font-weight: 650;
+    line-height: 1.4;
+    white-space: nowrap;
+}
+
+.cashier-orders-status-dot {
+    width: 6px;
+    height: 6px;
+    flex-shrink: 0;
+    border-radius: 50%;
+    background: currentColor;
+}
+
+.cashier-orders-status.completed {
+    border-color: #BBF7D0;
+    background: #DCFCE7;
+    color: #166534;
+}
+
+.cashier-orders-status.pending {
+    border-color: #FDE68A;
+    background: #FEF3C7;
+    color: #B45309;
+}
+
+.cashier-orders-status.cancelled {
+    border-color: #FECACA;
+    background: #FEE2E2;
+    color: #DC2626;
+}
+
+.cashier-orders-status.voided {
+    border-color: #E9D5FF;
+    background: #F3E8FF;
+    color: #9333EA;
+}
+
+.cashier-orders-status.unknown {
+    border-color: #E5E7EB;
+    background: #F3F4F6;
+    color: #6B7280;
+}
+
+.cashier-orders-action-column {
+    text-align: right;
+    white-space: nowrap;
+}
+
+.cashier-orders-view-button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    min-height: 32px;
+    padding: 6px 11px;
+    border: 1px solid #BBF7D0;
+    border-radius: 7px;
+    background: #F0FDF4;
+    color: var(--orders-primary);
+    font: inherit;
+    font-size: 11px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background 0.2s, border-color 0.2s;
+}
+
+.cashier-orders-view-button:hover {
+    border-color: #86EFAC;
+    background: #DCFCE7;
+}
+
+.cashier-orders-empty {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    min-height: 340px;
+    padding: 45px 24px;
+    text-align: center;
+}
+
+.cashier-orders-empty-icon {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 76px;
+    height: 76px;
+    margin-bottom: 19px;
+    border-radius: 50%;
+    background: var(--orders-light-green);
+    color: var(--orders-primary);
+}
+
+.cashier-orders-empty > strong {
+    margin-bottom: 8px;
+    color: var(--orders-text);
+    font-size: 16px;
+    font-weight: 700;
+}
+
+.cashier-orders-empty > p {
+    max-width: 330px;
+    margin: 0 0 20px;
+    color: var(--orders-muted);
+    font-size: 12px;
+    line-height: 1.7;
+}
+
+.cashier-orders-empty-button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    min-height: 38px;
+    padding: 9px 15px;
+    border: 1px solid #BBF7D0;
+    border-radius: 8px;
+    background: #F0FDF4;
+    color: var(--orders-primary);
+    font: inherit;
+    font-size: 12px;
+    font-weight: 600;
+    text-decoration: none;
+    cursor: pointer;
+    transition: background 0.2s, border-color 0.2s;
+}
+
+.cashier-orders-empty-button:hover {
+    border-color: #86EFAC;
+    background: #DCFCE7;
+    color: var(--orders-primary);
+}
+
+.cashier-orders-pagination {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 14px;
+    padding: 17px 22px;
+    border-top: 1px solid var(--orders-border);
+    background: var(--orders-white);
+}
+
+.cashier-orders-pagination-info {
+    color: var(--orders-muted);
+    font-size: 12px;
+}
+
+.cashier-orders-pagination-controls {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.cashier-orders-page-button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 34px;
+    height: 34px;
+    padding: 0 8px;
+    border: 1px solid var(--orders-border);
+    border-radius: 7px;
+    background: var(--orders-white);
+    color: var(--orders-text);
+    font: inherit;
+    font-size: 12px;
+    font-weight: 550;
+    cursor: pointer;
+    transition: background 0.2s, border-color 0.2s, color 0.2s;
+}
+
+.cashier-orders-page-button:hover:not(:disabled):not(.is-active) {
+    border-color: #BBF7D0;
+    background: #F0FDF4;
+    color: var(--orders-primary);
+}
+
+.cashier-orders-page-button.is-active {
+    border-color: var(--orders-primary);
+    background: var(--orders-primary);
+    color: var(--orders-white);
+    font-weight: 650;
+}
+
+.cashier-orders-page-button:disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
+}
+
+.cashier-orders-page-ellipsis {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 18px;
+    color: var(--orders-muted);
+    font-size: 13px;
+}
+
+.cashier-orders-footer-note {
+    display: flex;
+    align-items: flex-start;
+    gap: 9px;
+    margin-top: 18px;
+    padding: 13px 15px;
+    border: 1px solid #DCE8DD;
+    border-radius: 9px;
+    background: #F0F7F0;
+    color: #52715A;
+    font-size: 11px;
+    line-height: 1.7;
+}
+
+.cashier-orders-footer-note svg {
+    flex-shrink: 0;
+    margin-top: 1px;
+    color: var(--orders-primary);
+}
+
+.cashier-orders-page button:focus-visible,
+.cashier-orders-page a:focus-visible {
+    outline: 3px solid rgba(34, 197, 94, 0.3);
+    outline-offset: 2px;
+}
+
+/* View Order Modal */
+
+.cashier-order-modal-overlay {
+    --orders-primary: #166534;
+    --orders-green: #22C55E;
+    --orders-light-green: #DCFCE7;
+    --orders-background: #F5F8F4;
+    --orders-white: #FFFFFF;
+    --orders-text: #1F2937;
+    --orders-muted: #6B7280;
+    --orders-border: #E5E7EB;
+    --orders-danger: #DC2626;
+
+    position: fixed;
+    inset: 0;
+    z-index: 9999;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 24px;
+    overflow-y: auto;
+    background: rgba(17, 24, 39, 0.52);
+    backdrop-filter: blur(3px);
+    animation: cashier-order-overlay-in 0.2s ease;
+}
+
+.cashier-order-modal-overlay *,
+.cashier-order-modal-overlay *::before,
+.cashier-order-modal-overlay *::after {
+    box-sizing: border-box;
+}
+
+.cashier-order-modal {
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+    max-width: 780px;
+    max-height: calc(100dvh - 48px);
+    min-height: 0;
+    overflow: hidden;
+    border: 1px solid var(--orders-border);
+    border-radius: 16px;
+    background: var(--orders-white);
+    color: var(--orders-text);
+    box-shadow: 0 24px 70px rgba(17, 24, 39, 0.2);
+    animation: cashier-order-modal-in 0.25s ease;
+}
+
+.cashier-order-modal-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-shrink: 0;
+    gap: 16px;
+    padding: 22px 24px;
+    border-bottom: 1px solid var(--orders-border);
+    background: var(--orders-white);
+}
+
+.cashier-order-modal-heading {
+    display: flex;
+    align-items: center;
+    gap: 13px;
+    min-width: 0;
+}
+
+.cashier-order-modal-header-icon {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 46px;
+    height: 46px;
+    flex-shrink: 0;
+    border-radius: 11px;
+    background: var(--orders-light-green);
+    color: var(--orders-primary);
+}
+
+.cashier-order-modal-heading h2 {
+    margin: 0 0 5px;
+    color: var(--orders-text);
+    font-size: 19px;
+    font-weight: 700;
+    line-height: 1.3;
+    letter-spacing: -0.3px;
+}
+
+.cashier-order-modal-heading p {
+    margin: 0;
+    color: var(--orders-muted);
+    font-size: 12px;
+    line-height: 1.5;
+}
+
+.cashier-order-modal-close {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 36px;
+    height: 36px;
+    flex-shrink: 0;
+    padding: 0;
+    border: 1px solid transparent;
+    border-radius: 8px;
+    background: #F3F4F6;
+    color: var(--orders-muted);
+    cursor: pointer;
+    transition: background 0.2s, color 0.2s;
+}
+
+.cashier-order-modal-close:hover {
+    background: #E5E7EB;
+    color: var(--orders-text);
+}
+
+.cashier-order-modal-body {
+    flex: 1 1 auto;
+    min-height: 0;
+    padding: 24px;
+    overflow-x: hidden;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scrollbar-width: thin;
+    scrollbar-color: #CBD5E1 transparent;
+}
+
+.cashier-order-modal-body::-webkit-scrollbar {
+    width: 6px;
+}
+
+.cashier-order-modal-body::-webkit-scrollbar-thumb {
+    border-radius: 8px;
+    background: #CBD5E1;
+}
+
+.cashier-order-modal-body::-webkit-scrollbar-track {
+    background: transparent;
+}
+
+.cashier-order-modal-banner {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 14px;
+    margin-bottom: 22px;
+    padding: 20px;
+    border: 1px solid #BBF7D0;
+    border-radius: 11px;
+    background: #F0FDF4;
+}
+
+.cashier-order-modal-banner > div {
+    min-width: 0;
+}
+
+.cashier-order-modal-banner > div > span {
+    display: block;
+    margin-bottom: 7px;
+    color: #52715A;
+    font-size: 11px;
+    font-weight: 600;
+}
+
+.cashier-order-modal-banner h3 {
+    margin: 0;
+    color: var(--orders-primary);
+    font-size: 21px;
+    font-weight: 750;
+    line-height: 1.4;
+    overflow-wrap: anywhere;
+    letter-spacing: -0.3px;
+}
+
+.cashier-order-modal-banner .cashier-orders-status {
+    min-height: 30px;
+    padding: 6px 12px;
+    font-size: 11px;
+}
+
+.cashier-order-modal-details {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 20px 24px;
+    margin-bottom: 25px;
+    padding: 2px 0 23px;
+    border-bottom: 1px solid var(--orders-border);
+}
+
+.cashier-order-modal-field {
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+    min-width: 0;
+}
+
+.cashier-order-modal-field > span {
+    color: var(--orders-muted);
+    font-size: 11px;
+    font-weight: 500;
+    line-height: 1.5;
+}
+
+.cashier-order-modal-field > strong {
+    color: var(--orders-text);
+    font-size: 13px;
+    font-weight: 600;
+    line-height: 1.5;
+    overflow-wrap: anywhere;
+}
+
+.cashier-order-modal-section {
+    margin-bottom: 25px;
+}
+
+.cashier-order-modal-section:last-child {
+    margin-bottom: 0;
+}
+
+.cashier-order-modal-section-heading {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    margin-bottom: 14px;
+}
+
+.cashier-order-modal-section-heading > svg {
+    flex-shrink: 0;
+    color: var(--orders-primary);
+}
+
+.cashier-order-modal-section-heading h3 {
+    margin: 0;
+    color: var(--orders-text);
+    font-size: 14px;
+    font-weight: 700;
+}
+
+.cashier-order-modal-section-heading > span {
+    margin-left: auto;
+    padding: 4px 9px;
+    border: 1px solid var(--orders-border);
+    border-radius: 6px;
+    background: #F9FAFB;
+    color: var(--orders-muted);
+    font-size: 10px;
+    font-weight: 600;
+    white-space: nowrap;
+}
+
+.cashier-order-modal-table-wrapper {
+    width: 100%;
+    overflow-x: auto;
+    border: 1px solid var(--orders-border);
+    border-radius: 10px;
+    scrollbar-width: thin;
+}
+
+.cashier-order-modal-table {
+    width: 100%;
+    min-width: 460px;
+    border-collapse: collapse;
+    border-spacing: 0;
+    text-align: left;
+}
+
+.cashier-order-modal-table thead {
+    background: #F9FAFB;
+}
+
+.cashier-order-modal-table th {
+    padding: 12px 14px;
+    border-bottom: 1px solid var(--orders-border);
+    color: var(--orders-muted);
+    font-size: 11px;
+    font-weight: 600;
+    white-space: nowrap;
+}
+
+.cashier-order-modal-table td {
+    padding: 14px;
+    border-bottom: 1px solid #F0F1F3;
+    color: var(--orders-text);
+    font-size: 12px;
+    vertical-align: middle;
+    font-variant-numeric: tabular-nums;
+}
+
+.cashier-order-modal-table tbody tr:last-child td {
+    border-bottom: none;
+}
+
+.cashier-order-modal-table tbody tr:hover {
+    background: #F8FCF8;
+}
+
+.cashier-order-modal-table th:first-child {
+    width: 44%;
+}
+
+.cashier-order-modal-table th:nth-child(2),
+.cashier-order-modal-table td:nth-child(2) {
+    text-align: center;
+}
+
+.cashier-order-modal-table th:nth-child(3),
+.cashier-order-modal-table td:nth-child(3),
+.cashier-order-modal-table th:nth-child(4),
+.cashier-order-modal-table td:nth-child(4) {
+    text-align: right;
+    white-space: nowrap;
+}
+
+.cashier-order-modal-product {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    min-width: 0;
+}
+
+.cashier-order-modal-product strong {
+    color: var(--orders-text);
+    font-size: 12px;
+    font-weight: 600;
+    overflow-wrap: anywhere;
+}
+
+.cashier-order-modal-product small {
+    color: var(--orders-muted);
+    font-size: 10px;
+    overflow-wrap: anywhere;
+}
+
+.cashier-order-modal-table td strong {
+    font-weight: 650;
+}
+
+.cashier-order-modal-table td.cashier-order-modal-empty-row {
+    padding: 30px 15px;
+    color: var(--orders-muted);
+    font-size: 12px;
+    text-align: center;
+}
+
+.cashier-order-modal-summary {
+    display: flex;
+    flex-direction: column;
+    gap: 13px;
+    margin-top: 15px;
+    padding: 17px 18px;
+    border: 1px solid var(--orders-border);
+    border-radius: 10px;
+    background: #F9FAFB;
+}
+
+.cashier-order-modal-summary-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 15px;
+    font-size: 12px;
+}
+
+.cashier-order-modal-summary-row > span {
+    color: var(--orders-muted);
+}
+
+.cashier-order-modal-summary-row > strong {
+    color: var(--orders-text);
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+}
+
+.cashier-order-modal-total {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 15px;
+    padding-top: 15px;
+    border-top: 1px dashed #D1D5DB;
+}
+
+.cashier-order-modal-total > span {
+    color: var(--orders-text);
+    font-size: 14px;
+    font-weight: 700;
+}
+
+.cashier-order-modal-total > strong {
+    color: var(--orders-primary);
+    font-size: 23px;
+    font-weight: 750;
+    font-variant-numeric: tabular-nums;
+    letter-spacing: -0.5px;
+    overflow-wrap: anywhere;
+    text-align: right;
+}
+
+.cashier-order-modal-payments {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+.cashier-order-modal-payment-card {
+    overflow: hidden;
+    padding: 16px;
+    border: 1px solid var(--orders-border);
+    border-radius: 10px;
+    background: var(--orders-white);
+}
+
+.cashier-order-modal-payment-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-bottom: 16px;
+    padding-bottom: 12px;
+    border-bottom: 1px solid var(--orders-border);
+}
+
+.cashier-order-modal-payment-header > strong {
+    color: var(--orders-primary);
+    font-size: 14px;
+    font-weight: 700;
+}
+
+.cashier-order-modal-payment-status {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 5px 10px;
+    border: 1px solid var(--orders-border);
+    border-radius: 6px;
+    background: #F3F4F6;
+    color: #4B5563;
+    font-size: 10px;
+    font-weight: 600;
+}
+
+.cashier-order-modal-payment-number {
+    margin: 0 0 13px;
+    color: var(--orders-muted);
+    font-size: 11px;
+    font-weight: 600;
+}
+
+.cashier-order-modal-payment-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 20px 16px;
+}
+
+.cashier-order-modal-payment-grid .cashier-order-modal-field {
+    gap: 6px;
+}
+
+.cashier-order-modal-payment-grid .cashier-order-modal-field > strong {
+    font-variant-numeric: tabular-nums;
+}
+
+.cashier-order-modal-no-payment {
+    padding: 18px;
+    border: 1px dashed #D1D5DB;
+    border-radius: 9px;
+    background: #F9FAFB;
+    color: var(--orders-muted);
+    font-size: 12px;
+    line-height: 1.6;
+    text-align: center;
+}
+
+.cashier-order-modal-notes {
+    margin-bottom: 20px;
+    padding: 15px 17px;
+    border: 1px solid var(--orders-border);
+    border-radius: 9px;
+    background: #F9FAFB;
+}
+
+.cashier-order-modal-notes h3 {
+    margin: 0 0 8px;
+    color: var(--orders-text);
+    font-size: 12px;
+    font-weight: 700;
+}
+
+.cashier-order-modal-notes p {
+    margin: 0;
+    color: var(--orders-muted);
+    font-size: 12px;
+    line-height: 1.7;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+}
+
+.cashier-order-modal-void-info {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    padding: 17px;
+    border: 1px solid #E9D5FF;
+    border-radius: 10px;
+    background: #FAF5FF;
+}
+
+.cashier-order-modal-void-info h3 {
+    margin: 0;
+    color: #7E22CE;
+    font-size: 13px;
+    font-weight: 700;
+}
+
+.cashier-order-modal-void-info .cashier-order-modal-field > span {
+    color: #7E22CE;
+}
+
+.cashier-order-modal-void-info .cashier-order-modal-field > strong {
+    color: #581C87;
+}
+
+.cashier-order-modal-loading,
+.cashier-order-modal-error {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    min-height: 280px;
+    padding: 35px 20px;
+    text-align: center;
+}
+
+.cashier-order-modal-spinner {
+    width: 42px;
+    height: 42px;
+    margin-bottom: 20px;
+    border: 4px solid #DCFCE7;
+    border-top-color: var(--orders-primary);
+    border-radius: 50%;
+    animation: cashier-order-spinner 0.8s linear infinite;
+}
+
+.cashier-order-modal-loading > strong,
+.cashier-order-modal-error > strong {
+    margin-bottom: 8px;
+    color: var(--orders-text);
+    font-size: 15px;
+    font-weight: 700;
+}
+
+.cashier-order-modal-loading > p,
+.cashier-order-modal-error > p {
+    max-width: 350px;
+    margin: 0;
+    color: var(--orders-muted);
+    font-size: 12px;
+    line-height: 1.7;
+}
+
+.cashier-order-modal-error-icon {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 68px;
+    height: 68px;
+    margin-bottom: 18px;
+    border-radius: 50%;
+    background: #FEE2E2;
+    color: var(--orders-danger);
+}
+
+.cashier-order-modal-retry {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    min-height: 38px;
+    margin-top: 20px;
+    padding: 9px 16px;
+    border: 1px solid #BBF7D0;
+    border-radius: 8px;
+    background: #F0FDF4;
+    color: var(--orders-primary);
+    font: inherit;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background 0.2s, border-color 0.2s;
+}
+
+.cashier-order-modal-retry:hover {
+    border-color: #86EFAC;
+    background: #DCFCE7;
+}
+
+.cashier-order-modal-footer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-shrink: 0;
+    flex-wrap: wrap;
+    gap: 12px;
+    padding: 17px 24px;
+    border-top: 1px solid var(--orders-border);
+    background: #F9FAFB;
+}
+
+.cashier-order-modal-footer > span {
+    color: var(--orders-muted);
+    font-size: 11px;
+    line-height: 1.5;
+}
+
+.cashier-order-modal-close-button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 100px;
+    min-height: 40px;
+    padding: 10px 20px;
+    border: 1px solid var(--orders-primary);
+    border-radius: 8px;
+    background: var(--orders-primary);
+    color: var(--orders-white);
+    font: inherit;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background 0.2s, border-color 0.2s;
+}
+
+.cashier-order-modal-close-button:hover {
+    border-color: #14532D;
+    background: #14532D;
+}
+
+.cashier-order-modal-overlay button:focus-visible,
+.cashier-order-modal-overlay a:focus-visible {
+    outline: 3px solid rgba(34, 197, 94, 0.35);
+    outline-offset: 2px;
+}
+
+@keyframes cashier-order-overlay-in {
+    from {
+        opacity: 0;
+    }
+
+    to {
+        opacity: 1;
+    }
+}
+
+@keyframes cashier-order-modal-in {
+    from {
+        opacity: 0;
+        transform: translateY(12px) scale(0.98);
+    }
+
+    to {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+    }
+}
+
+@keyframes cashier-order-spinner {
+    to {
+        transform: rotate(360deg);
+    }
+}
+
+@media (min-width: 1600px) {
+    .cashier-orders-stats {
+        grid-template-columns: repeat(6, minmax(0, 1fr));
+    }
+
+    .cashier-orders-stat-card {
+        padding: 17px;
+    }
+
+    .cashier-orders-stat-value {
+        font-size: 25px;
+    }
+}
+
+@media (max-width: 1350px) {
+    .cashier-orders-filter-fields {
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+
+    .cashier-orders-filter-actions {
+        grid-column: 1 / -1;
+        justify-content: flex-end;
+    }
+
+    .cashier-orders-table th,
+    .cashier-orders-table td {
+        padding-left: 14px;
+        padding-right: 14px;
+    }
+}
+
+@media (max-width: 1100px) {
+    .cashier-orders-stats {
+        gap: 12px;
+    }
+
+    .cashier-orders-stat-card {
+        min-height: 135px;
+        padding: 16px;
+    }
+
+    .cashier-orders-stat-value {
+        font-size: 25px;
+    }
+
+    .cashier-orders-filter-fields {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .cashier-orders-filter-actions {
+        grid-column: 1 / -1;
+    }
+
+    .cashier-orders-table {
+        min-width: 760px;
+    }
+}
+
+@media (max-width: 768px) {
+    .cashier-orders-heading {
+        margin-bottom: 20px;
+    }
+
+    .cashier-orders-heading h1 {
+        font-size: 23px;
+    }
+
+    .cashier-orders-stats {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 12px;
+        margin-bottom: 20px;
+    }
+
+    .cashier-orders-stat-card {
+        min-height: 128px;
+        padding: 15px;
+    }
+
+    .cashier-orders-stat-icon {
+        width: 37px;
+        height: 37px;
+    }
+
+    .cashier-orders-stat-value {
+        font-size: 23px;
+    }
+
+    .cashier-orders-panel-header {
+        padding: 18px;
+    }
+
+    .cashier-orders-filters {
+        padding: 18px;
+    }
+
+    .cashier-orders-pagination {
+        padding: 16px 18px;
+    }
+
+    .cashier-order-modal-overlay {
+        padding: 16px;
+    }
+
+    .cashier-order-modal {
+        max-height: calc(100dvh - 32px);
+        border-radius: 13px;
+    }
+
+    .cashier-order-modal-header {
+        padding: 18px 20px;
+    }
+
+    .cashier-order-modal-body {
+        padding: 20px;
+    }
+
+    .cashier-order-modal-footer {
+        padding: 15px 20px;
+    }
+
+    .cashier-order-modal-payment-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+@media (max-width: 480px) {
+    .cashier-orders-heading {
+        align-items: flex-start;
+        gap: 13px;
+    }
+
+    .cashier-orders-heading h1 {
+        font-size: 22px;
+    }
+
+    .cashier-orders-heading p {
+        font-size: 12px;
+    }
+
+    .cashier-orders-new-sale {
+        min-height: 38px;
+        padding: 9px 13px;
+        font-size: 12px;
+    }
+
+    .cashier-orders-stats {
+        gap: 10px;
+    }
+
+    .cashier-orders-stat-card {
+        min-height: 124px;
+        padding: 12px;
+    }
+
+    .cashier-orders-stat-header {
+        gap: 6px;
+        margin-bottom: 9px;
+    }
+
+    .cashier-orders-stat-label {
+        font-size: 11px;
+    }
+
+    .cashier-orders-stat-icon {
+        width: 33px;
+        height: 33px;
+        border-radius: 8px;
+    }
+
+    .cashier-orders-stat-icon svg {
+        width: 18px;
+        height: 18px;
+    }
+
+    .cashier-orders-stat-value {
+        font-size: 21px;
+    }
+
+    .cashier-orders-stat-description {
+        font-size: 10px;
+    }
+
+    .cashier-orders-panel-header {
+        padding: 16px;
+    }
+
+    .cashier-orders-panel-header p {
+        font-size: 11px;
+    }
+
+    .cashier-orders-filters {
+        padding: 16px;
+    }
+
+    .cashier-orders-filter-fields {
+        gap: 12px;
+    }
+
+    .cashier-orders-search-group {
+        grid-column: 1 / -1;
+    }
+
+    .cashier-orders-filter-group:has(select) {
+        grid-column: 1 / -1;
+    }
+
+    .cashier-orders-filter-actions {
+        width: 100%;
+    }
+
+    .cashier-orders-apply-button {
+        flex: 1;
+    }
+
+    .cashier-orders-table th:first-child,
+    .cashier-orders-table td:first-child {
+        padding-left: 16px;
+    }
+
+    .cashier-orders-empty {
+        min-height: 300px;
+        padding: 35px 20px;
+    }
+
+    .cashier-orders-empty-icon {
+        width: 65px;
+        height: 65px;
+    }
+
+    .cashier-orders-empty-icon svg {
+        width: 30px;
+        height: 30px;
+    }
+
+    .cashier-orders-empty > strong {
+        font-size: 15px;
+    }
+
+    .cashier-orders-pagination {
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        padding: 16px;
+    }
+
+    .cashier-orders-pagination-controls {
+        flex-wrap: wrap;
+        justify-content: center;
+        gap: 5px;
+    }
+
+    .cashier-orders-page-button {
+        min-width: 32px;
+        height: 32px;
+    }
+
+    .cashier-orders-footer-note {
+        padding: 12px;
+        font-size: 10px;
+    }
+
+    .cashier-order-modal-overlay {
+        padding: 10px;
+    }
+
+    .cashier-order-modal {
+        max-height: calc(100dvh - 20px);
+        border-radius: 12px;
+    }
+
+    .cashier-order-modal-header {
+        gap: 10px;
+        padding: 15px;
+    }
+
+    .cashier-order-modal-heading {
+        gap: 10px;
+    }
+
+    .cashier-order-modal-header-icon {
+        width: 39px;
+        height: 39px;
+        border-radius: 9px;
+    }
+
+    .cashier-order-modal-header-icon svg {
+        width: 21px;
+        height: 21px;
+    }
+
+    .cashier-order-modal-heading h2 {
+        font-size: 16px;
+    }
+
+    .cashier-order-modal-heading p {
+        font-size: 10px;
+    }
+
+    .cashier-order-modal-close {
+        width: 32px;
+        height: 32px;
+    }
+
+    .cashier-order-modal-body {
+        padding: 16px;
+    }
+
+    .cashier-order-modal-banner {
+        padding: 15px;
+        margin-bottom: 18px;
+    }
+
+    .cashier-order-modal-banner h3 {
+        font-size: 17px;
+    }
+
+    .cashier-order-modal-details {
+        gap: 16px 12px;
+        margin-bottom: 20px;
+        padding-bottom: 20px;
+    }
+
+    .cashier-order-modal-field > span {
+        font-size: 10px;
+    }
+
+    .cashier-order-modal-field > strong {
+        font-size: 12px;
+    }
+
+    .cashier-order-modal-section {
+        margin-bottom: 20px;
+    }
+
+    .cashier-order-modal-section-heading h3 {
+        font-size: 13px;
+    }
+
+    .cashier-order-modal-table th,
+    .cashier-order-modal-table td {
+        padding: 12px;
+    }
+
+    .cashier-order-modal-summary {
+        padding: 14px;
+    }
+
+    .cashier-order-modal-total > strong {
+        font-size: 21px;
+    }
+
+    .cashier-order-modal-total > span {
+        font-size: 13px;
+    }
+
+    .cashier-order-modal-payment-card {
+        padding: 14px;
+    }
+
+    .cashier-order-modal-payment-grid {
+        gap: 15px 12px;
+    }
+
+    .cashier-order-modal-footer {
+        padding: 14px 16px;
+    }
+
+    .cashier-order-modal-footer > span {
+        font-size: 10px;
+    }
+
+    .cashier-order-modal-close-button {
+        min-width: 80px;
+        min-height: 37px;
+        padding: 8px 14px;
+    }
+}
+
+@media (max-width: 360px) {
+    .cashier-orders-stats {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .cashier-orders-stat-card {
+        min-height: 115px;
+    }
+
+    .cashier-orders-filter-fields {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .cashier-order-modal-details,
+    .cashier-order-modal-payment-grid {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .cashier-order-modal-footer {
+        flex-direction: column;
+        align-items: stretch;
+    }
+
+    .cashier-order-modal-footer > span {
+        text-align: center;
+    }
+
+    .cashier-order-modal-close-button {
+        width: 100%;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .cashier-orders-page *,
+    .cashier-orders-page *::before,
+    .cashier-orders-page *::after,
+    .cashier-order-modal-overlay,
+    .cashier-order-modal-overlay *,
+    .cashier-order-modal-overlay *::before,
+    .cashier-order-modal-overlay *::after {
+        transition: none !important;
+        animation: none !important;
+    }
+
+    .cashier-orders-stat-card:hover {
+        transform: none;
+    }
+}

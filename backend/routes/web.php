@@ -1,4 +1,3 @@
-
 <?php
 
 use Illuminate\Support\Facades\Route;
@@ -12,6 +11,8 @@ use App\Http\Controllers\StockOutController;
 use App\Http\Controllers\StockHistoryController;
 use App\Http\Controllers\POSController;
 use App\Http\Controllers\CashierPOSController;
+use App\Http\Controllers\CashierDashboardController;
+use App\Http\Controllers\CashierOrderController;
 use App\Http\Controllers\OrderController;
 use App\Http\Controllers\PaymentController;
 use App\Http\Controllers\SalesController;
@@ -180,11 +181,30 @@ Route::middleware(['auth', 'active'])->group(function () {
 
     Route::middleware('role:cashier')->group(function () {
 
+        Route::get('/cashier/dashboard', [
+            CashierDashboardController::class,
+            'index'
+        ])->name('cashier.dashboard.index');
+
         Route::get('/cashier/pos', [
             CashierPOSController::class,
             'index'
         ])->name('cashier.pos.index');
 
+        Route::post('/cashier/pos/checkout', [
+            CashierPOSController::class,
+            'checkout'
+        ])->name('cashier.pos.checkout');
+
+        Route::get('/cashier/orders', [
+            CashierOrderController::class,
+            'index'
+        ])->name('cashier.orders.index');
+
+        Route::get('/cashier/orders/{order}', [
+            CashierOrderController::class,
+            'show'
+        ])->whereNumber('order')->name('cashier.orders.show');
     });
 
     Route::middleware('superadmin')->group(function () {

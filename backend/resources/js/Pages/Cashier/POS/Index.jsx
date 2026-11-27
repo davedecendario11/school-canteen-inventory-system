@@ -1,7 +1,8 @@
-
-import React, { useMemo, useState } from "react";
-import { Head } from "@inertiajs/react";
+import React, { useMemo, useRef, useState } from "react";
+import { Head, router } from "@inertiajs/react";
+import axios from "axios";
 import CashierLayout from "../../../Layouts/CashierLayout.jsx";
+import ReceiptModal from "./components/ReceiptModal.jsx";
 import "../../../../css/cashier/pos.css";
 
 const money = (value) =>
@@ -80,6 +81,15 @@ export default function Index({
     const [cart, setCart] = useState([]);
     const [cashReceived, setCashReceived] = useState("");
     const [message, setMessage] = useState("");
+    const [processing, setProcessing] = useState(false);
+    const [completedSale, setCompletedSale] = useState(null);
+    const [receiptOpen, setReceiptOpen] = useState(false);
+    const [checkoutUncertain, setCheckoutUncertain] = useState(false);
+
+    const checkoutLock = useRef(false);
+
+    const controlsLocked =
+        processing || checkoutUncertain || receiptOpen;
 
     const availableProducts = useMemo(() => {
         return products.filter((product) => {
@@ -119,8 +129,10 @@ export default function Index({
 
     const cashValid =
         cashReceived.trim() !== "" &&
+        /^\d+(?:\.\d{1,2})?$/.test(cashReceived.trim()) &&
         Number.isFinite(Number(cashReceived)) &&
-        Number(cashReceived) >= 0;
+        Number(cashReceived) >= 0 &&
+        Number(cashReceived) <= 9999999999.99;
 
     const change =
         cashValid && cashCents >= subtotalCents
@@ -128,6 +140,8 @@ export default function Index({
             : 0;
 
     const addToCart = (product) => {
+        if (checkoutLock.current || controlsLocked) return;
+
         setMessage("");
 
         const stock = Number(product.quantity || 0);
@@ -155,7 +169,10 @@ export default function Index({
                     item.id === product.id
                         ? {
                               ...item,
-                              quantity: item.quantity + 1,
+                              quantity: Math.min(
+                                  item.quantity + 1,
+                                  Math.floor(stock)
+                              ),
                           }
                         : item
                 )
@@ -177,29 +194,49 @@ export default function Index({
     };
 
     const updateQuantity = (id, difference) => {
+        if (checkoutLock.current || controlsLocked) return;
+
         setMessage("");
+
+        const currentItem = cart.find(
+            (item) => item.id === id
+        );
+
+        if (!currentItem) return;
+
+        const nextQuantity =
+            currentItem.quantity + difference;
+
+        if (nextQuantity > currentItem.stock) {
+            setMessage(
+                `Only ${formatStock(
+                    currentItem.stock,
+                    currentItem.unit
+                )} ${currentItem.unit} available.`
+            );
+            return;
+        }
 
         setCart((previous) =>
             previous
-                .map((item) => {
-                    if (item.id !== id) return item;
-
-                    const quantity = item.quantity + difference;
-
-                    if (quantity > item.stock) {
-                        setMessage(
-                            `Only ${formatStock(item.stock, item.unit)} ${item.unit} available.`
-                        );
-                        return item;
-                    }
-
-                    return { ...item, quantity };
-                })
+                .map((item) =>
+                    item.id === id
+                        ? {
+                              ...item,
+                              quantity: Math.min(
+                                  item.quantity + difference,
+                                  Math.floor(item.stock)
+                              ),
+                          }
+                        : item
+                )
                 .filter((item) => item.quantity > 0)
         );
     };
 
     const removeFromCart = (id) => {
+        if (checkoutLock.current || controlsLocked) return;
+
         setCart((previous) =>
             previous.filter((item) => item.id !== id)
         );
@@ -208,15 +245,172 @@ export default function Index({
     };
 
     const clearCart = () => {
+        if (checkoutLock.current || controlsLocked) return;
+
         setCart([]);
         setCashReceived("");
         setMessage("");
     };
 
+    const closeReceipt = () => {
+        setReceiptOpen(false);
+        setCompletedSale(null);
+    };
+
     const canCheckout =
         cart.length > 0 &&
         cashValid &&
-        cashCents >= subtotalCents;
+        cashCents >= subtotalCents &&
+        !controlsLocked;
+
+    const refreshInventory = (reconcileCart = false) => {
+        router.reload({
+            only: ["products", "categories"],
+            preserveScroll: true,
+            preserveState: true,
+
+            onSuccess: (page) => {
+                if (!reconcileCart) return;
+
+                const updatedProducts =
+                    page.props.products || [];
+
+                setCart((previous) =>
+                    previous.flatMap((item) => {
+                        const product = updatedProducts.find(
+                            (entry) => entry.id === item.id
+                        );
+
+                        if (!product) return [];
+
+                        const stock = Number(
+                            product.quantity || 0
+                        );
+
+                        const quantity = Math.min(
+                            item.quantity,
+                            Math.floor(stock)
+                        );
+
+                        if (quantity < 1) return [];
+
+                        return [
+                            {
+                                ...item,
+                                name: product.name,
+                                sku: product.sku,
+                                price: Number(product.price),
+                                stock,
+                                unit:
+                                    product.unit_of_measure ||
+                                    "pcs",
+                                quantity,
+                            },
+                        ];
+                    })
+                );
+            },
+
+            onFinish: () => {
+                checkoutLock.current = false;
+                setProcessing(false);
+            },
+        });
+    };
+
+    const handleCheckout = async () => {
+        if (!canCheckout || checkoutLock.current) return;
+
+        checkoutLock.current = true;
+
+        setProcessing(true);
+        setMessage("");
+        setCompletedSale(null);
+        setReceiptOpen(false);
+
+        let refreshStarted = false;
+
+        try {
+            const payload = {
+                items: cart.map((item) => ({
+                    product_id: item.id,
+                    quantity: item.quantity,
+                })),
+                amount_received: (cashCents / 100).toFixed(2),
+            };
+
+            const response = await axios.post(
+                "/cashier/pos/checkout",
+                payload,
+                {
+                    headers: {
+                        Accept: "application/json",
+                    },
+                }
+            );
+
+            const order = response.data?.order;
+
+            if (
+                !order?.transaction_number ||
+                order.status !== "completed"
+            ) {
+                throw new Error(
+                    "Unexpected checkout response."
+                );
+            }
+
+            setCompletedSale(order);
+            setReceiptOpen(true);
+
+            setCart([]);
+            setCashReceived("");
+            setMessage("");
+
+            refreshInventory();
+            refreshStarted = true;
+        } catch (error) {
+            const status = error.response?.status;
+            const data = error.response?.data;
+
+            if (status === 422) {
+                const validationErrors = Object.values(
+                    data?.errors || {}
+                ).flat();
+
+                const errorMessage =
+                    validationErrors[0] ||
+                    data?.message ||
+                    "Please review your order.";
+
+                setMessage(
+                    `${errorMessage} Review the refreshed cart before trying again.`
+                );
+
+                refreshInventory(true);
+                refreshStarted = true;
+            } else if (status === 419) {
+                setMessage(
+                    "Your session has expired. Refresh the page and sign in again if necessary."
+                );
+            } else if (status === 401 || status === 403) {
+                setMessage(
+                    "You are not authorized to complete this transaction. Please sign in again."
+                );
+            } else {
+                setCheckoutUncertain(true);
+
+                setMessage(
+                    "The transaction could not be confirmed. Check your Orders page before attempting another sale to avoid duplicate transactions."
+                );
+            }
+        } finally {
+            if (!refreshStarted) {
+                checkoutLock.current = false;
+                setProcessing(false);
+            }
+        }
+    };
 
     return (
         <CashierLayout>
@@ -226,6 +420,7 @@ export default function Index({
                 <div className="cashier-pos-heading">
                     <div>
                         <h1>Point of Sale</h1>
+
                         <p>
                             Select products, manage the order,
                             and process customer payments.
@@ -246,6 +441,7 @@ export default function Index({
                         <div className="cashier-pos-panel-header">
                             <div>
                                 <h2>Products</h2>
+
                                 <span>
                                     {availableProducts.length} products
                                 </span>
@@ -330,7 +526,10 @@ export default function Index({
                                             onClick={() =>
                                                 addToCart(product)
                                             }
-                                            disabled={outOfStock}
+                                            disabled={
+                                                outOfStock ||
+                                                controlsLocked
+                                            }
                                         >
                                             <ProductImage
                                                 product={product}
@@ -355,7 +554,10 @@ export default function Index({
                                             >
                                                 {outOfStock
                                                     ? "Out of stock"
-                                                    : `${formatStock(remaining, unit)} ${unit} available`}
+                                                    : `${formatStock(
+                                                          remaining,
+                                                          unit
+                                                      )} ${unit} available`}
                                             </span>
                                         </button>
                                     );
@@ -372,6 +574,7 @@ export default function Index({
                         <div className="cashier-pos-cart-header">
                             <div>
                                 <h2>Current Order</h2>
+
                                 <span>
                                     {cartCount} item
                                     {cartCount !== 1 ? "s" : ""}
@@ -382,7 +585,10 @@ export default function Index({
                                 type="button"
                                 className="cashier-pos-clear"
                                 onClick={clearCart}
-                                disabled={cart.length === 0}
+                                disabled={
+                                    cart.length === 0 ||
+                                    controlsLocked
+                                }
                             >
                                 Clear
                             </button>
@@ -435,6 +641,7 @@ export default function Index({
                                             onClick={() =>
                                                 removeFromCart(item.id)
                                             }
+                                            disabled={controlsLocked}
                                             aria-label={`Remove ${item.name}`}
                                         >
                                             ×
@@ -450,6 +657,7 @@ export default function Index({
                                                             -1
                                                         )
                                                     }
+                                                    disabled={controlsLocked}
                                                     aria-label={`Decrease ${item.name}`}
                                                 >
                                                     −
@@ -466,8 +674,9 @@ export default function Index({
                                                         )
                                                     }
                                                     disabled={
-                                                        item.quantity >=
-                                                        item.stock
+                                                        controlsLocked ||
+                                                        item.quantity + 1 >
+                                                            item.stock
                                                     }
                                                     aria-label={`Increase ${item.name}`}
                                                 >
@@ -509,14 +718,18 @@ export default function Index({
                                         id="cashier-cash-received"
                                         type="number"
                                         min="0"
+                                        max="9999999999.99"
                                         step="0.01"
                                         placeholder="0.00"
                                         value={cashReceived}
-                                        onChange={(event) =>
+                                        disabled={controlsLocked}
+                                        onChange={(event) => {
                                             setCashReceived(
                                                 event.target.value
-                                            )
-                                        }
+                                            );
+
+                                            setMessage("");
+                                        }}
                                     />
                                 </div>
                             </div>
@@ -535,25 +748,60 @@ export default function Index({
                                 </p>
                             )}
 
+                            {checkoutUncertain && (
+                                <button
+                                    type="button"
+                                    className="cashier-pos-checkout-button"
+                                    onClick={() =>
+                                        router.visit("/cashier/orders")
+                                    }
+                                >
+                                    Check Orders
+                                </button>
+                            )}
+
                             <button
                                 type="button"
                                 className="cashier-pos-checkout-button"
-                                disabled
-                                title="Checkout will be enabled after backend integration"
+                                onClick={handleCheckout}
+                                disabled={!canCheckout}
+                                aria-busy={processing}
                             >
-                                Complete Sale
+                                {processing
+                                    ? "Processing Sale..."
+                                    : "Complete Sale"}
                             </button>
 
-                            {canCheckout && (
+                            {canCheckout && !message && (
                                 <p className="cashier-pos-ready">
                                     Payment amount is sufficient.
-                                    Checkout integration is pending.
+                                    Ready to complete sale.
                                 </p>
                             )}
+
+                            {cart.length > 0 &&
+                                cashValid &&
+                                cashCents < subtotalCents &&
+                                !message && (
+                                    <p className="cashier-pos-message">
+                                        Insufficient cash. Remaining
+                                        balance:{" "}
+                                        {money(
+                                            (subtotalCents - cashCents) /
+                                                100
+                                        )}
+                                    </p>
+                                )}
                         </div>
                     </aside>
                 </div>
             </div>
+
+            <ReceiptModal
+                isOpen={receiptOpen}
+                receipt={completedSale}
+                onClose={closeReceipt}
+            />
         </CashierLayout>
     );
 }
