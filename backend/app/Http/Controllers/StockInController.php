@@ -70,7 +70,7 @@ class StockInController extends Controller
                 'stockInReceipt.supplier',
                 'user:id,name',
             ])
-            ->where('type', 'in')
+            ->whereIn('type', ['in', 'stock_in'])
             ->when($search !== '', function ($query) use ($search) {
                 $query->whereHas(
                     'product',
@@ -291,7 +291,7 @@ class StockInController extends Controller
 
             $movement->product_id = $product->id;
             $movement->user_id = auth()->id();
-            $movement->type = 'in';
+            $movement->type = 'stock_in';
 
             $movement->quantity_change =
                 $this->formatQuantity($quantityChange);
