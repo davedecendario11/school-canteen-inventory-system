@@ -10,13 +10,74 @@ import "../../../../css/stock-history.css";
 
 const COUNT_UNITS = ["pcs", "bottle", "pack", "box"];
 
+const MOVEMENT_TYPES = {
+    in: {
+        label: "Stock In",
+        badge: "sc-view-badge-success",
+    },
+    stock_in: {
+        label: "Stock In",
+        badge: "sc-view-badge-success",
+    },
+    stock_out: {
+        label: "Stock Out",
+        badge: "sc-view-badge-warning",
+    },
+    sale: {
+        label: "POS Sale",
+        badge: "sc-view-badge-sale",
+    },
+};
+
+const getMovementType = (type) => {
+    return MOVEMENT_TYPES[type] ?? {
+        label: "Other Movement",
+        badge: "sc-view-badge-neutral",
+    };
+};
+
+const getMovementReference = (movement) => {
+    const id = String(movement.id).padStart(6, "0");
+
+    if (
+        movement.type === "stock_in" ||
+        movement.type === "in"
+    ) {
+        return (
+            movement.stock_in_receipt?.reference_number ||
+            `SI-${id}`
+        );
+    }
+
+    if (movement.type === "stock_out") {
+        return `SO-${id}`;
+    }
+
+    if (movement.type === "sale") {
+        const reason = String(movement.reason ?? "");
+
+        const match = reason.match(
+            /^POS Sale\s*-\s*(.+)$/i
+        );
+
+        return (
+            match?.[1]?.trim() ||
+            `SALE-${movement.reference_id ?? id}`
+        );
+    }
+
+    return `SM-${id}`;
+};
+
 const formatQuantity = (value, unit = "pcs") => {
     const number = Number(value ?? 0);
 
     if (!Number.isFinite(number)) return "—";
 
     return number.toLocaleString("en-PH", {
-        maximumFractionDigits: COUNT_UNITS.includes(unit) ? 0 : 3,
+        maximumFractionDigits: COUNT_UNITS.includes(unit)
+            ? 0
+            : 3,
     });
 };
 
@@ -56,8 +117,13 @@ export default function Index({
     filters = {},
     movementTypes = [],
 }) {
-    const [search, setSearch] = useState(filters.search ?? "");
-    const [type, setType] = useState(filters.type ?? "all");
+    const [search, setSearch] = useState(
+        filters.search ?? ""
+    );
+
+    const [type, setType] = useState(
+        filters.type ?? "all"
+    );
 
     const [dateFrom, setDateFrom] = useState(
         filters.date_from ?? ""
@@ -67,9 +133,14 @@ export default function Index({
         filters.date_to ?? ""
     );
 
-    const [viewingMovement, setViewingMovement] = useState(null);
-    const [actionMenu, setActionMenu] = useState(null);
-    const [isFiltering, setIsFiltering] = useState(false);
+    const [viewingMovement, setViewingMovement] =
+        useState(null);
+
+    const [actionMenu, setActionMenu] =
+        useState(null);
+
+    const [isFiltering, setIsFiltering] =
+        useState(false);
 
     const menuRef = useRef(null);
     const buttonRef = useRef(null);
@@ -107,8 +178,6 @@ export default function Index({
         dateFrom !== "" ||
         dateTo !== "";
 
-    // Open native browser date picker.
-
     const openDatePicker = (inputRef) => {
         const input = inputRef.current;
 
@@ -126,8 +195,6 @@ export default function Index({
             input.click();
         }
     };
-
-    // Action menu.
 
     const closeActionMenu = () => {
         setActionMenu(null);
@@ -156,7 +223,8 @@ export default function Index({
             )
         );
 
-        const spaceBelow = window.innerHeight - rect.bottom;
+        const spaceBelow =
+            window.innerHeight - rect.bottom;
 
         const top =
             spaceBelow >= menuHeight + padding
@@ -170,8 +238,6 @@ export default function Index({
         });
     };
 
-    // Action menu listeners.
-
     useEffect(() => {
         if (!actionMenu) return;
 
@@ -180,9 +246,10 @@ export default function Index({
                 event.target
             );
 
-            const clickedButton = buttonRef.current?.contains(
-                event.target
-            );
+            const clickedButton =
+                buttonRef.current?.contains(
+                    event.target
+                );
 
             if (!clickedMenu && !clickedButton) {
                 closeActionMenu();
@@ -198,10 +265,26 @@ export default function Index({
 
         const onScroll = () => closeActionMenu();
 
-        document.addEventListener("pointerdown", onPointerDown);
-        document.addEventListener("keydown", onKeyDown);
-        window.addEventListener("scroll", onScroll, true);
-        window.addEventListener("resize", onScroll);
+        document.addEventListener(
+            "pointerdown",
+            onPointerDown
+        );
+
+        document.addEventListener(
+            "keydown",
+            onKeyDown
+        );
+
+        window.addEventListener(
+            "scroll",
+            onScroll,
+            true
+        );
+
+        window.addEventListener(
+            "resize",
+            onScroll
+        );
 
         return () => {
             document.removeEventListener(
@@ -214,12 +297,18 @@ export default function Index({
                 onKeyDown
             );
 
-            window.removeEventListener("scroll", onScroll, true);
-            window.removeEventListener("resize", onScroll);
+            window.removeEventListener(
+                "scroll",
+                onScroll,
+                true
+            );
+
+            window.removeEventListener(
+                "resize",
+                onScroll
+            );
         };
     }, [actionMenu]);
-
-    // Sync filters.
 
     useEffect(() => {
         const next = {
@@ -248,8 +337,6 @@ export default function Index({
         filters.date_to,
     ]);
 
-    // Cleanup.
-
     useEffect(() => {
         return () => {
             if (timerRef.current) {
@@ -257,8 +344,6 @@ export default function Index({
             }
         };
     }, []);
-
-    // Filter request.
 
     const requestFilters = (nextFilters, delay = 0) => {
         if (timerRef.current) {
@@ -300,7 +385,9 @@ export default function Index({
                     replace: true,
 
                     onFinish: () => {
-                        if (requestId === requestRef.current) {
+                        if (
+                            requestId === requestRef.current
+                        ) {
                             setIsFiltering(false);
                         }
                     },
@@ -308,8 +395,6 @@ export default function Index({
             );
         }, delay);
     };
-
-    // Filter handlers.
 
     const handleSearchChange = (event) => {
         const value = event.target.value;
@@ -366,8 +451,6 @@ export default function Index({
         });
     };
 
-    // Reset filters.
-
     const resetFilters = () => {
         setSearch("");
         setType("all");
@@ -381,8 +464,6 @@ export default function Index({
             date_to: "",
         });
     };
-
-    // View transaction.
 
     const openViewModal = (movement) => {
         closeActionMenu();
@@ -399,19 +480,14 @@ export default function Index({
                         <h1>Stock History</h1>
 
                         <p>
-                            View and monitor all recorded inventory movements.
+                            View and monitor all recorded
+                            inventory movements.
                         </p>
                     </div>
                 </div>
 
                 <section className="products-panel">
-
-                    {/* FILTERS */}
-
                     <div className="products-filters stock-history-filters">
-
-                        {/* SEARCH */}
-
                         <div className="products-search-field">
                             <svg
                                 width="18"
@@ -424,7 +500,12 @@ export default function Index({
                                 strokeLinejoin="round"
                                 aria-hidden="true"
                             >
-                                <circle cx="11" cy="11" r="7" />
+                                <circle
+                                    cx="11"
+                                    cy="11"
+                                    r="7"
+                                />
+
                                 <path d="m20 20-4-4" />
                             </svg>
 
@@ -436,8 +517,6 @@ export default function Index({
                                 aria-label="Search stock history"
                             />
                         </div>
-
-                        {/* MOVEMENT TYPE */}
 
                         <div className="products-filter-select stock-history-type">
                             <select
@@ -456,18 +535,15 @@ export default function Index({
                             </select>
                         </div>
 
-                        {/* DATE FILTER */}
-
                         <div className="stock-history-date-filter">
-
-                            {/* FROM DATE */}
-
                             <div className="stock-history-date-control">
                                 <button
                                     type="button"
                                     className="stock-history-date-trigger"
                                     onClick={() =>
-                                        openDatePicker(dateFromInputRef)
+                                        openDatePicker(
+                                            dateFromInputRef
+                                        )
                                     }
                                     aria-label="Choose starting date"
                                 >
@@ -495,7 +571,9 @@ export default function Index({
 
                                     <span>
                                         {dateFrom
-                                            ? formatDateLabel(dateFrom)
+                                            ? formatDateLabel(
+                                                  dateFrom
+                                              )
                                             : "From"}
                                     </span>
                                 </button>
@@ -506,7 +584,9 @@ export default function Index({
                                     className="stock-history-hidden-date"
                                     value={dateFrom}
                                     max={dateTo || undefined}
-                                    onChange={handleDateFromChange}
+                                    onChange={
+                                        handleDateFromChange
+                                    }
                                     aria-label="Starting date"
                                     tabIndex={-1}
                                 />
@@ -516,14 +596,14 @@ export default function Index({
                                 —
                             </span>
 
-                            {/* TO DATE */}
-
                             <div className="stock-history-date-control">
                                 <button
                                     type="button"
                                     className="stock-history-date-trigger"
                                     onClick={() =>
-                                        openDatePicker(dateToInputRef)
+                                        openDatePicker(
+                                            dateToInputRef
+                                        )
                                     }
                                     aria-label="Choose ending date"
                                 >
@@ -551,7 +631,9 @@ export default function Index({
 
                                     <span>
                                         {dateTo
-                                            ? formatDateLabel(dateTo)
+                                            ? formatDateLabel(
+                                                  dateTo
+                                              )
                                             : "To"}
                                     </span>
                                 </button>
@@ -562,14 +644,14 @@ export default function Index({
                                     className="stock-history-hidden-date"
                                     value={dateTo}
                                     min={dateFrom || undefined}
-                                    onChange={handleDateToChange}
+                                    onChange={
+                                        handleDateToChange
+                                    }
                                     aria-label="Ending date"
                                     tabIndex={-1}
                                 />
                             </div>
                         </div>
-
-                        {/* FILTER ACTIONS */}
 
                         <div className="products-filter-actions">
                             {isFiltering && (
@@ -593,8 +675,6 @@ export default function Index({
                         </div>
                     </div>
 
-                    {/* HISTORY TABLE */}
-
                     <div className="products-table-wrapper">
                         <table className="products-table">
                             <thead>
@@ -614,142 +694,187 @@ export default function Index({
 
                             <tbody>
                                 {stockHistory.data.length > 0 ? (
-                                    stockHistory.data.map((movement) => {
-                                        const isStockIn =
-                                            movement.type === "stock_in";
+                                    stockHistory.data.map(
+                                        (movement) => {
+                                            const isStockIn =
+                                                movement.type ===
+                                                    "stock_in" ||
+                                                movement.type ===
+                                                    "in";
 
-                                        const receipt =
-                                            movement.stock_in_receipt;
+                                            const movementType =
+                                                getMovementType(
+                                                    movement.type
+                                                );
 
-                                        const unit =
-                                            movement.product?.unit_of_measure ??
-                                            "pcs";
+                                            const receipt =
+                                                movement.stock_in_receipt;
 
-                                        const quantity = Math.abs(
-                                            Number(
-                                                movement.quantity_change ?? 0
-                                            )
-                                        );
+                                            const unit =
+                                                movement.product
+                                                    ?.unit_of_measure ??
+                                                "pcs";
 
-                                        const reference = isStockIn
-                                            ? receipt?.reference_number ??
-                                              `SI-${String(movement.id).padStart(6, "0")}`
-                                            : `SO-${String(movement.id).padStart(6, "0")}`;
+                                            const quantityChange =
+                                                Number(
+                                                    movement.quantity_change ??
+                                                        0
+                                                );
 
-                                        const transactionDate = isStockIn
-                                            ? receipt?.received_at ??
-                                              movement.created_at
-                                            : movement.created_at;
+                                            const quantity =
+                                                Math.abs(
+                                                    quantityChange
+                                                );
 
-                                        return (
-                                            <tr key={movement.id}>
-                                                <td className="products-sku">
-                                                    {reference}
-                                                </td>
+                                            const quantitySign =
+                                                quantityChange > 0
+                                                    ? "+"
+                                                    : quantityChange < 0
+                                                        ? "-"
+                                                        : "";
 
-                                                <td>
-                                                    {formatDate(transactionDate)}
-                                                </td>
+                                            const reference =
+                                                getMovementReference(
+                                                    movement
+                                                );
 
-                                                <td className="products-name">
-                                                    {movement.product?.name ??
-                                                        "Unknown Product"}
-                                                </td>
+                                            const transactionDate =
+                                                isStockIn
+                                                    ? receipt?.received_at ??
+                                                      movement.created_at
+                                                    : movement.created_at;
 
-                                                <td className="products-sku">
-                                                    {movement.product?.sku ?? "—"}
-                                                </td>
+                                            return (
+                                                <tr
+                                                    key={
+                                                        movement.id
+                                                    }
+                                                >
+                                                    <td className="products-sku">
+                                                        {reference}
+                                                    </td>
 
-                                                <td>
-                                                    <span
-                                                        className={
-                                                            isStockIn
-                                                                ? "sc-view-badge-success"
-                                                                : "sc-view-badge-warning"
-                                                        }
-                                                    >
-                                                        {isStockIn
-                                                            ? "Stock In"
-                                                            : "Stock Out"}
-                                                    </span>
-                                                </td>
+                                                    <td>
+                                                        {formatDate(
+                                                            transactionDate
+                                                        )}
+                                                    </td>
 
-                                                <td>
-                                                    {isStockIn ? "+" : "-"}
-                                                    {formatQuantity(
-                                                        quantity,
-                                                        unit
-                                                    )}{" "}
-                                                    {unit}
-                                                </td>
+                                                    <td className="products-name">
+                                                        {movement.product
+                                                            ?.name ??
+                                                            "Unknown Product"}
+                                                    </td>
 
-                                                <td>
-                                                    {formatQuantity(
-                                                        movement.quantity_before,
-                                                        unit
-                                                    )}{" "}
-                                                    {unit}
-                                                </td>
+                                                    <td className="products-sku">
+                                                        {movement.product
+                                                            ?.sku ??
+                                                            "—"}
+                                                    </td>
 
-                                                <td>
-                                                    {formatQuantity(
-                                                        movement.quantity_after,
-                                                        unit
-                                                    )}{" "}
-                                                    {unit}
-                                                </td>
-
-                                                <td>
-                                                    {movement.user?.name ?? "—"}
-                                                </td>
-
-                                                <td>
-                                                    <button
-                                                        type="button"
-                                                        className="products-more-button"
-                                                        aria-label={`Actions for transaction ${reference}`}
-                                                        aria-haspopup="menu"
-                                                        aria-expanded={
-                                                            actionMenu?.movement.id ===
-                                                            movement.id
-                                                        }
-                                                        onClick={(event) =>
-                                                            toggleActionMenu(
-                                                                event,
-                                                                movement
-                                                            )
-                                                        }
-                                                    >
-                                                        <svg
-                                                            width="18"
-                                                            height="18"
-                                                            viewBox="0 0 24 24"
-                                                            fill="currentColor"
-                                                            aria-hidden="true"
+                                                    <td>
+                                                        <span
+                                                            className={
+                                                                movementType.badge
+                                                            }
                                                         >
-                                                            <circle
-                                                                cx="12"
-                                                                cy="5"
-                                                                r="1.8"
-                                                            />
+                                                            {
+                                                                movementType.label
+                                                            }
+                                                        </span>
+                                                    </td>
 
-                                                            <circle
-                                                                cx="12"
-                                                                cy="12"
-                                                                r="1.8"
-                                                            />
+                                                    <td
+                                                        className={
+                                                            quantityChange > 0
+                                                                ? "stock-history-quantity-positive"
+                                                                : quantityChange < 0
+                                                                    ? "stock-history-quantity-negative"
+                                                                    : ""
+                                                        }
+                                                    >
+                                                        {quantitySign}
+                                                        {formatQuantity(
+                                                            quantity,
+                                                            unit
+                                                        )}{" "}
+                                                        {unit}
+                                                    </td>
 
-                                                            <circle
-                                                                cx="12"
-                                                                cy="19"
-                                                                r="1.8"
-                                                            />
-                                                        </svg>
-                                                    </button>
-                                                </td>
-                                            </tr>
-                                        );
-                                    })
+                                                    <td>
+                                                        {formatQuantity(
+                                                            movement.quantity_before,
+                                                            unit
+                                                        )}{" "}
+                                                        {unit}
+                                                    </td>
+
+                                                    <td>
+                                                        {formatQuantity(
+                                                            movement.quantity_after,
+                                                            unit
+                                                        )}{" "}
+                                                        {unit}
+                                                    </td>
+
+                                                    <td>
+                                                        {movement.user
+                                                            ?.name ??
+                                                            "—"}
+                                                    </td>
+
+                                                    <td>
+                                                        <button
+                                                            type="button"
+                                                            className="products-more-button"
+                                                            aria-label={`Actions for transaction ${reference}`}
+                                                            aria-haspopup="menu"
+                                                            aria-expanded={
+                                                                actionMenu
+                                                                    ?.movement
+                                                                    .id ===
+                                                                movement.id
+                                                            }
+                                                            onClick={(
+                                                                event
+                                                            ) =>
+                                                                toggleActionMenu(
+                                                                    event,
+                                                                    movement
+                                                                )
+                                                            }
+                                                        >
+                                                            <svg
+                                                                width="18"
+                                                                height="18"
+                                                                viewBox="0 0 24 24"
+                                                                fill="currentColor"
+                                                                aria-hidden="true"
+                                                            >
+                                                                <circle
+                                                                    cx="12"
+                                                                    cy="5"
+                                                                    r="1.8"
+                                                                />
+
+                                                                <circle
+                                                                    cx="12"
+                                                                    cy="12"
+                                                                    r="1.8"
+                                                                />
+
+                                                                <circle
+                                                                    cx="12"
+                                                                    cy="19"
+                                                                    r="1.8"
+                                                                />
+                                                            </svg>
+                                                        </button>
+                                                    </td>
+                                                </tr>
+                                            );
+                                        }
+                                    )
                                 ) : (
                                     <tr>
                                         <td
@@ -764,8 +889,6 @@ export default function Index({
                         </table>
                     </div>
 
-                    {/* PAGINATION */}
-
                     <div className="products-pagination">
                         <span>
                             Showing {stockHistory.from ?? 0}–
@@ -774,38 +897,39 @@ export default function Index({
                         </span>
 
                         <div className="products-pagination-links">
-                            {stockHistory.links.map((link, index) =>
-                                link.url ? (
-                                    <Link
-                                        key={index}
-                                        href={link.url}
-                                        preserveScroll
-                                        className={`products-page-link ${
-                                            link.active ? "active" : ""
-                                        }`}
-                                    >
+                            {stockHistory.links.map(
+                                (link, index) =>
+                                    link.url ? (
+                                        <Link
+                                            key={index}
+                                            href={link.url}
+                                            preserveScroll
+                                            className={`products-page-link ${
+                                                link.active
+                                                    ? "active"
+                                                    : ""
+                                            }`}
+                                        >
+                                            <span
+                                                dangerouslySetInnerHTML={{
+                                                    __html: link.label,
+                                                }}
+                                            />
+                                        </Link>
+                                    ) : (
                                         <span
+                                            key={index}
+                                            className="products-page-link disabled"
                                             dangerouslySetInnerHTML={{
                                                 __html: link.label,
                                             }}
                                         />
-                                    </Link>
-                                ) : (
-                                    <span
-                                        key={index}
-                                        className="products-page-link disabled"
-                                        dangerouslySetInnerHTML={{
-                                            __html: link.label,
-                                        }}
-                                    />
-                                )
+                                    )
                             )}
                         </div>
                     </div>
                 </section>
             </div>
-
-            {/* ACTION MENU */}
 
             {actionMenu &&
                 createPortal(
@@ -824,7 +948,9 @@ export default function Index({
                             role="menuitem"
                             className="products-menu-item"
                             onClick={() =>
-                                openViewModal(actionMenu.movement)
+                                openViewModal(
+                                    actionMenu.movement
+                                )
                             }
                         >
                             View
@@ -832,8 +958,6 @@ export default function Index({
                     </div>,
                     document.body
                 )}
-
-            {/* VIEW MODAL */}
 
             <ViewStockHistoryModal
                 isOpen={viewingMovement !== null}

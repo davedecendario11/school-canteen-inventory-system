@@ -22,7 +22,8 @@ class InventoryDashboardController extends Controller
                 ->count(),
 
             'low_stock' => Product::whereNull('archived_at')
-                ->whereBetween('quantity', [1, self::LOW_STOCK_THRESHOLD])
+                ->where('quantity', '>', 0)
+                ->where('quantity', '<=', self::LOW_STOCK_THRESHOLD)
                 ->count(),
 
             'out_of_stock' => Product::whereNull('archived_at')
@@ -33,11 +34,15 @@ class InventoryDashboardController extends Controller
                 ->sum('quantity'),
         ];
 
-        $recentMovements = StockMovement::with([
-                'product:id,name,sku',
+        $recentMovements = StockMovement::query()
+            ->with([
+                'product:id,name,sku,unit_of_measure',
                 'user:id,name',
+                'stockInReceipt',
+                'stockInReceipt.supplier:id,name',
             ])
-            ->latest()
+            ->orderByDesc('created_at')
+            ->orderByDesc('id')
             ->limit(5)
             ->get([
                 'id',
@@ -45,9 +50,22 @@ class InventoryDashboardController extends Controller
                 'user_id',
                 'type',
                 'quantity_change',
+                'quantity_before',
                 'quantity_after',
+                'reference_type',
+                'reference_id',
+                'reason',
                 'created_at',
-            ]);
+            ])
+            ->map(function ($movement) {
+                $data = $movement->toArray();
+
+                if ($data['type'] === 'in') {
+                    $data['type'] = 'stock_in';
+                }
+
+                return $data;
+            });
 
         return Inertia::render('Dashboard', [
             'statistics' => $statistics,
