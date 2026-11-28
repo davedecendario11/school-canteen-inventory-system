@@ -1,4 +1,3 @@
-
 import React from "react";
 import { Search, X } from "lucide-react";
 
@@ -27,8 +26,9 @@ export default function OrderSearch({
                     onChange={(event) =>
                         setSearch(event.target.value)
                     }
-                    placeholder="Search order number..."
-                    aria-label="Search order number"
+                    placeholder="Search order number or cashier..."
+                    aria-label="Search by order number or cashier name"
+                    maxLength={100}
                 />
 
                 {search !== "" && (

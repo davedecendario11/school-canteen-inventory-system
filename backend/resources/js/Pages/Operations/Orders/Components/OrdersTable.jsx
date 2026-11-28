@@ -1,4 +1,3 @@
-
 import React from "react";
 import { ClipboardList } from "lucide-react";
 
@@ -19,6 +18,34 @@ import {
 
 import { ORDER_STATUS_LABELS } from "../Utils/constants.js";
 
+const PAYMENT_METHOD_LABELS = {
+    cash: "Cash",
+    gcash: "GCash",
+    maya: "Maya",
+    card: "Card",
+    bank_transfer: "Bank Transfer",
+};
+
+const PAYMENT_STATUS_LABELS = {
+    pending: "Pending",
+    paid: "Paid",
+    refunded: "Refunded",
+    voided: "Voided",
+};
+
+const formatPaymentMethod = (method) => {
+    if (!method) return "—";
+
+    return (
+        PAYMENT_METHOD_LABELS[method] ??
+        String(method)
+            .replace(/_/g, " ")
+            .replace(/\b\w/g, (character) =>
+                character.toUpperCase()
+            )
+    );
+};
+
 export default function OrdersTable({
     orders = {},
     filters = {},
@@ -30,10 +57,19 @@ export default function OrdersTable({
         search,
         setSearch,
         appliedStatus,
+        dateFrom,
+        dateTo,
+        dateError,
         hasActiveFilters,
+        hasActiveDateFilters,
+        hasPendingDateChanges,
         handleSearch,
         handleStatusChange,
+        handleDateFromChange,
+        handleDateToChange,
+        handleApplyDateFilters,
         clearSearch,
+        clearDateFilters,
         clearFilters,
     } = useOrderFilters(filters);
 
@@ -72,8 +108,17 @@ export default function OrdersTable({
 
                     <OrderFilters
                         appliedStatus={appliedStatus}
+                        dateFrom={dateFrom}
+                        dateTo={dateTo}
+                        dateError={dateError}
                         hasActiveFilters={hasActiveFilters}
+                        hasActiveDateFilters={hasActiveDateFilters}
+                        hasPendingDateChanges={hasPendingDateChanges}
                         handleStatusChange={handleStatusChange}
+                        handleDateFromChange={handleDateFromChange}
+                        handleDateToChange={handleDateToChange}
+                        handleApplyDateFilters={handleApplyDateFilters}
+                        clearDateFilters={clearDateFilters}
                         clearFilters={clearFilters}
                     />
                 </div>
@@ -110,7 +155,9 @@ export default function OrdersTable({
                                         <th>Created By</th>
                                         <th>Items</th>
                                         <th>Total Amount</th>
-                                        <th>Status</th>
+                                        <th>Payment Method</th>
+                                        <th>Payment Status</th>
+                                        <th>Order Status</th>
                                         <th>Actions</th>
                                     </tr>
                                 </thead>
@@ -128,17 +175,45 @@ export default function OrdersTable({
                                                 )}
                                             </td>
 
-                                            <td>{record.created_by}</td>
+                                            <td>
+                                                {record.created_by ??
+                                                    "Unknown"}
+                                            </td>
 
                                             <td>
                                                 {formatNumber(
-                                                    record.items_count
+                                                    record.total_quantity ??
+                                                        record.items_count ??
+                                                        0
                                                 )}
                                             </td>
 
                                             <td className="orders-amount">
                                                 {formatCurrency(
                                                     record.total_amount
+                                                )}
+                                            </td>
+
+                                            <td className="orders-payment-method">
+                                                {formatPaymentMethod(
+                                                    record.payment_method
+                                                )}
+                                            </td>
+
+                                            <td>
+                                                {record.payment_status ? (
+                                                    <span
+                                                        className={`orders-payment-badge orders-payment-${record.payment_status}`}
+                                                    >
+                                                        {PAYMENT_STATUS_LABELS[
+                                                            record.payment_status
+                                                        ] ??
+                                                            record.payment_status}
+                                                    </span>
+                                                ) : (
+                                                    <span className="orders-payment-badge orders-payment-none">
+                                                        No Payment
+                                                    </span>
                                                 )}
                                             </td>
 

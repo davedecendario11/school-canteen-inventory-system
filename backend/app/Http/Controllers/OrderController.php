@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Order;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -12,19 +13,26 @@ class OrderController extends Controller
 {
     public function index(Request $request): Response
     {
-        $search = trim((string) $request->query('search', ''));
-        $status = (string) $request->query('status', 'all');
+        $validated = $request->validate([
+            'search' => ['nullable', 'string', 'max:100'],
+            'status' => ['nullable', 'string', 'in:all,pending,completed,cancelled,voided'],
+            'date_from' => ['nullable', 'date_format:Y-m-d'],
+            'date_to' => ['nullable', 'date_format:Y-m-d'],
+        ]);
 
-        $allowedStatuses = [
-            'all',
-            'pending',
-            'completed',
-            'cancelled',
-            'voided',
-        ];
+        $search = trim($validated['search'] ?? '');
+        $status = $validated['status'] ?? 'all';
+        $dateFrom = $validated['date_from'] ?? null;
+        $dateTo = $validated['date_to'] ?? null;
 
-        if (!in_array($status, $allowedStatuses, true)) {
-            $status = 'all';
+        if (
+            $dateFrom !== null &&
+            $dateTo !== null &&
+            $dateFrom > $dateTo
+        ) {
+            throw ValidationException::withMessages([
+                'date_to' => 'The ending date must not be earlier than the starting date.',
+            ]);
         }
 
         $counts = Order::query()
@@ -41,31 +49,63 @@ class OrderController extends Controller
         ];
 
         $orders = Order::query()
-            ->with('user:id,name')
+            ->with([
+                'user:id,name',
+                'payments:id,order_id,payment_method,status,paid_at',
+            ])
             ->withCount('items')
+            ->withSum('items as total_quantity', 'quantity')
             ->when($search !== '', function ($query) use ($search) {
-                $query->where(
-                    'transaction_number',
-                    'like',
-                    '%' . $search . '%'
-                );
+                $query->where(function ($searchQuery) use ($search) {
+                    $searchQuery
+                        ->where(
+                            'transaction_number',
+                            'like',
+                            '%' . $search . '%'
+                        )
+                        ->orWhereHas('user', function ($userQuery) use ($search) {
+                            $userQuery->where(
+                                'name',
+                                'like',
+                                '%' . $search . '%'
+                            );
+                        });
+                });
             })
             ->when($status !== 'all', function ($query) use ($status) {
                 $query->where('status', $status);
+            })
+            ->when($dateFrom !== null, function ($query) use ($dateFrom) {
+                $query->whereDate('created_at', '>=', $dateFrom);
+            })
+            ->when($dateTo !== null, function ($query) use ($dateTo) {
+                $query->whereDate('created_at', '<=', $dateTo);
             })
             ->orderByDesc('created_at')
             ->orderByDesc('id')
             ->paginate(10)
             ->withQueryString()
             ->through(function ($order) {
+                $payment = $order->payments
+                    ->where('status', 'paid')
+                    ->sortByDesc('id')
+                    ->first()
+                    ?? $order->payments
+                        ->sortByDesc('id')
+                        ->first();
+
                 return [
                     'id' => $order->id,
                     'transaction_number' => $order->transaction_number,
                     'created_by' => $order->user?->name ?? 'Unknown',
-                    'items_count' => $order->items_count,
+                    'items_count' => (int) $order->items_count,
+                    'total_quantity' => (int) ($order->total_quantity ?? 0),
                     'total_amount' => $order->total_amount,
+                    'payment_method' => $payment?->payment_method,
+                    'payment_status' => $payment?->status,
                     'status' => $order->status,
                     'created_at' => $order->created_at?->toIso8601String(),
+                    'completed_at' => $order->completed_at?->toIso8601String(),
                 ];
             });
 
@@ -75,6 +115,8 @@ class OrderController extends Controller
             'filters' => [
                 'search' => $search,
                 'status' => $status,
+                'date_from' => $dateFrom,
+                'date_to' => $dateTo,
             ],
         ]);
     }
@@ -123,6 +165,8 @@ class OrderController extends Controller
                 'status' => $order->status,
                 'created_at' => $order->created_at?->toIso8601String(),
                 'completed_at' => $order->completed_at?->toIso8601String(),
+                'items_count' => $order->items->count(),
+                'total_quantity' => (int) $order->items->sum('quantity'),
                 'subtotal' => $order->subtotal,
                 'discount_amount' => $order->discount_amount,
                 'total_amount' => $order->total_amount,

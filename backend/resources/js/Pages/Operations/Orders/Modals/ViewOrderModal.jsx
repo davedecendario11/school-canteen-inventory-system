@@ -1,4 +1,3 @@
-
 import React, { useEffect } from "react";
 import {
     X,
@@ -15,6 +14,13 @@ import {
 } from "../Utils/formatters.js";
 
 import { ORDER_STATUS_LABELS } from "../Utils/constants.js";
+
+const PAYMENT_STATUS_LABELS = {
+    pending: "Pending",
+    paid: "Paid",
+    refunded: "Refunded",
+    voided: "Voided",
+};
 
 export default function ViewOrderModal({
     isOpen,
@@ -42,6 +48,7 @@ export default function ViewOrderModal({
                 "keydown",
                 handleEscape
             );
+
             document.body.style.overflow = previousOverflow;
         };
     }, [isOpen, onClose]);
@@ -50,6 +57,17 @@ export default function ViewOrderModal({
 
     const items = order?.items ?? [];
     const payments = order?.payments ?? [];
+
+    const totalQuantity =
+        order?.total_quantity ??
+        items.reduce(
+            (total, item) =>
+                total + (Number(item.quantity) || 0),
+            0
+        );
+
+    const totalProductLines =
+        order?.items_count ?? items.length;
 
     return (
         <div
@@ -71,6 +89,7 @@ export default function ViewOrderModal({
                         <h2 id="orders-details-title">
                             Order Details
                         </h2>
+
                         <p>
                             {order?.transaction_number ??
                                 "View order information"}
@@ -89,15 +108,22 @@ export default function ViewOrderModal({
 
                 <div className="orders-modal-body">
                     {isLoading ? (
-                        <div className="orders-modal-state" role="status">
+                        <div
+                            className="orders-modal-state"
+                            role="status"
+                        >
                             <LoaderCircle
                                 className="orders-loading-icon"
                                 size={28}
                             />
+
                             <p>Loading order details...</p>
                         </div>
                     ) : error ? (
-                        <div className="orders-modal-state" role="alert">
+                        <div
+                            className="orders-modal-state"
+                            role="alert"
+                        >
                             <AlertCircle size={30} />
                             <p>{error}</p>
                         </div>
@@ -112,13 +138,15 @@ export default function ViewOrderModal({
                                 <div className="orders-details-grid">
                                     <div className="orders-details-field">
                                         <span>Order Number</span>
+
                                         <strong>
                                             {order.transaction_number}
                                         </strong>
                                     </div>
 
                                     <div className="orders-details-field">
-                                        <span>Status</span>
+                                        <span>Order Status</span>
+
                                         <div>
                                             <span
                                                 className={`orders-status-badge orders-status-${order.status}`}
@@ -132,19 +160,47 @@ export default function ViewOrderModal({
 
                                     <div className="orders-details-field">
                                         <span>Date &amp; Time</span>
+
                                         <strong>
-                                            {formatDateTime(order.created_at)}
+                                            {formatDateTime(
+                                                order.created_at
+                                            )}
                                         </strong>
                                     </div>
 
                                     <div className="orders-details-field">
                                         <span>Created By</span>
-                                        <strong>{order.created_by}</strong>
+
+                                        <strong>
+                                            {order.created_by ??
+                                                "Unknown"}
+                                        </strong>
+                                    </div>
+
+                                    <div className="orders-details-field">
+                                        <span>Product Lines</span>
+
+                                        <strong>
+                                            {formatNumber(
+                                                totalProductLines
+                                            )}
+                                        </strong>
+                                    </div>
+
+                                    <div className="orders-details-field">
+                                        <span>Total Quantity</span>
+
+                                        <strong>
+                                            {formatNumber(
+                                                totalQuantity
+                                            )}
+                                        </strong>
                                     </div>
 
                                     {order.completed_at && (
                                         <div className="orders-details-field">
                                             <span>Completed At</span>
+
                                             <strong>
                                                 {formatDateTime(
                                                     order.completed_at
@@ -156,10 +212,21 @@ export default function ViewOrderModal({
                                     {order.voided_at && (
                                         <div className="orders-details-field">
                                             <span>Voided At</span>
+
                                             <strong>
                                                 {formatDateTime(
                                                     order.voided_at
                                                 )}
+                                            </strong>
+                                        </div>
+                                    )}
+
+                                    {order.voided_by && (
+                                        <div className="orders-details-field">
+                                            <span>Voided By</span>
+
+                                            <strong>
+                                                {order.voided_by}
                                             </strong>
                                         </div>
                                     )}
@@ -169,7 +236,13 @@ export default function ViewOrderModal({
                             <div className="orders-details-section">
                                 <div className="orders-details-heading">
                                     <h3>Purchased Items</h3>
-                                    <span>{formatNumber(items.length)} Items</span>
+
+                                    <span>
+                                        {formatNumber(totalQuantity)}{" "}
+                                        {Number(totalQuantity) === 1
+                                            ? "Item"
+                                            : "Items"}
+                                    </span>
                                 </div>
 
                                 <div className="orders-details-table-wrapper">
@@ -188,18 +261,32 @@ export default function ViewOrderModal({
                                                 items.map((item) => (
                                                     <tr key={item.id}>
                                                         <td>
-                                                            {item.product_name}
+                                                            <div className="orders-details-product">
+                                                                <strong>
+                                                                    {item.product_name ??
+                                                                        "Unknown Product"}
+                                                                </strong>
+
+                                                                {item.product_sku && (
+                                                                    <span className="orders-details-product-sku">
+                                                                        {item.product_sku}
+                                                                    </span>
+                                                                )}
+                                                            </div>
                                                         </td>
+
                                                         <td>
                                                             {formatNumber(
                                                                 item.quantity
                                                             )}
                                                         </td>
+
                                                         <td>
                                                             {formatCurrency(
                                                                 item.unit_price
                                                             )}
                                                         </td>
+
                                                         <td>
                                                             {formatCurrency(
                                                                 item.subtotal
@@ -221,13 +308,17 @@ export default function ViewOrderModal({
                                 <div className="orders-details-totals">
                                     <div>
                                         <span>Subtotal</span>
+
                                         <strong>
-                                            {formatCurrency(order.subtotal)}
+                                            {formatCurrency(
+                                                order.subtotal
+                                            )}
                                         </strong>
                                     </div>
 
                                     <div>
                                         <span>Discount</span>
+
                                         <strong>
                                             {formatCurrency(
                                                 order.discount_amount
@@ -237,6 +328,7 @@ export default function ViewOrderModal({
 
                                     <div className="orders-details-grand-total">
                                         <span>Total Amount</span>
+
                                         <strong>
                                             {formatCurrency(
                                                 order.total_amount
@@ -249,6 +341,13 @@ export default function ViewOrderModal({
                             <div className="orders-details-section">
                                 <div className="orders-details-heading">
                                     <h3>Payment Information</h3>
+
+                                    <span>
+                                        {formatNumber(payments.length)}{" "}
+                                        {payments.length === 1
+                                            ? "Payment"
+                                            : "Payments"}
+                                    </span>
                                 </div>
 
                                 {payments.length > 0 ? (
@@ -259,24 +358,35 @@ export default function ViewOrderModal({
                                         >
                                             <div>
                                                 <span>Payment Method</span>
+
                                                 <strong>
-                                                    {formatPaymentMethod(
-                                                        payment.payment_method
-                                                    )}
+                                                    {payment.payment_method
+                                                        ? formatPaymentMethod(
+                                                              payment.payment_method
+                                                          )
+                                                        : "—"}
                                                 </strong>
                                             </div>
 
                                             <div>
                                                 <span>Payment Status</span>
-                                                <strong>
-                                                    {formatPaymentMethod(
-                                                        payment.status
-                                                    )}
-                                                </strong>
+
+                                                <div>
+                                                    <span
+                                                        className={`orders-payment-badge orders-payment-${payment.status ?? "none"}`}
+                                                    >
+                                                        {PAYMENT_STATUS_LABELS[
+                                                            payment.status
+                                                        ] ??
+                                                            payment.status ??
+                                                            "Unknown"}
+                                                    </span>
+                                                </div>
                                             </div>
 
                                             <div>
                                                 <span>Amount</span>
+
                                                 <strong>
                                                     {formatCurrency(
                                                         payment.amount
@@ -286,6 +396,7 @@ export default function ViewOrderModal({
 
                                             <div>
                                                 <span>Amount Received</span>
+
                                                 <strong>
                                                     {formatCurrency(
                                                         payment.amount_received
@@ -295,6 +406,7 @@ export default function ViewOrderModal({
 
                                             <div>
                                                 <span>Change</span>
+
                                                 <strong>
                                                     {formatCurrency(
                                                         payment.change_amount
@@ -302,9 +414,21 @@ export default function ViewOrderModal({
                                                 </strong>
                                             </div>
 
+                                            <div>
+                                                <span>Received By</span>
+
+                                                <strong>
+                                                    {payment.received_by ??
+                                                        "—"}
+                                                </strong>
+                                            </div>
+
                                             {payment.reference_number && (
                                                 <div>
-                                                    <span>Reference Number</span>
+                                                    <span>
+                                                        Reference Number
+                                                    </span>
+
                                                     <strong>
                                                         {payment.reference_number}
                                                     </strong>
@@ -314,10 +438,21 @@ export default function ViewOrderModal({
                                             {payment.paid_at && (
                                                 <div>
                                                     <span>Paid At</span>
+
                                                     <strong>
                                                         {formatDateTime(
                                                             payment.paid_at
                                                         )}
+                                                    </strong>
+                                                </div>
+                                            )}
+
+                                            {payment.notes && (
+                                                <div className="orders-payment-notes">
+                                                    <span>Payment Notes</span>
+
+                                                    <strong>
+                                                        {payment.notes}
                                                     </strong>
                                                 </div>
                                             )}
@@ -352,7 +487,12 @@ export default function ViewOrderModal({
                                 </div>
                             )}
                         </>
-                    ) : null}
+                    ) : (
+                        <div className="orders-modal-state">
+                            <AlertCircle size={30} />
+                            <p>No order details available.</p>
+                        </div>
+                    )}
                 </div>
 
                 <div className="orders-modal-footer">
