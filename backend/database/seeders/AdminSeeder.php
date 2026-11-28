@@ -14,7 +14,7 @@ class AdminSeeder extends Seeder
      */
     public function run(): void
     {
-        $email = 'php artisan tinker';
+        $email = 'admin@sc-canteen.test';
 
         $password = env('SEED_ADMIN_PASSWORD');
 
