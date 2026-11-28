@@ -106,6 +106,64 @@
     gap: 10px;
 }
 
+/* MOVEMENT BADGES */
+
+.sc-view-badge-sale {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+
+    padding: 5px 10px;
+
+    background: #eff6ff;
+    border: 1px solid #bfdbfe;
+    border-radius: 6px;
+
+    color: #1d4ed8;
+    font-family: inherit;
+    font-size: 12px;
+    font-weight: 600;
+    line-height: 1.4;
+
+    white-space: nowrap;
+    box-sizing: border-box;
+}
+
+.sc-view-badge-neutral {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+
+    padding: 5px 10px;
+
+    background: #f3f4f6;
+    border: 1px solid #e5e7eb;
+    border-radius: 6px;
+
+    color: #6b7280;
+    font-family: inherit;
+    font-size: 12px;
+    font-weight: 600;
+    line-height: 1.4;
+
+    white-space: nowrap;
+    box-sizing: border-box;
+}
+
+/* QUANTITY CHANGES */
+
+.products-table td.stock-history-quantity-positive {
+    color: #166534;
+    font-weight: 600;
+    white-space: nowrap;
+}
+
+.products-table td.stock-history-quantity-negative {
+    color: #dc2626;
+    font-weight: 600;
+    white-space: nowrap;
+}
+
 /* RESPONSIVE */
 
 @media (max-width: 768px) {

@@ -3,6 +3,85 @@ import { Head } from "@inertiajs/react";
 import InventoryLayout from "../Layouts/InventoryLayout.jsx";
 import "../../css/dashboard.css";
 
+const COUNT_UNITS = ["pcs", "bottle", "pack", "box"];
+
+const MOVEMENT_TYPES = {
+    in: {
+        label: "Stock In",
+        className: "stock-in",
+    },
+    stock_in: {
+        label: "Stock In",
+        className: "stock-in",
+    },
+    stock_out: {
+        label: "Stock Out",
+        className: "stock-out",
+    },
+    sale: {
+        label: "POS Sale",
+        className: "pos-sale",
+    },
+};
+
+const getMovementType = (type) => {
+    return MOVEMENT_TYPES[type] ?? {
+        label: String(type ?? "Unknown")
+            .replace(/[_-]/g, " ")
+            .replace(/\b\w/g, (letter) =>
+                letter.toUpperCase()
+            ),
+        className: "other-movement",
+    };
+};
+
+const formatNumber = (value) => {
+    const number = Number(value ?? 0);
+
+    if (!Number.isFinite(number)) return "—";
+
+    return number.toLocaleString("en-PH", {
+        maximumFractionDigits: 3,
+    });
+};
+
+const formatQuantity = (value, unit = "pcs") => {
+    const number = Number(value ?? 0);
+
+    if (!Number.isFinite(number)) return "—";
+
+    return number.toLocaleString("en-PH", {
+        maximumFractionDigits: COUNT_UNITS.includes(unit)
+            ? 0
+            : 3,
+    });
+};
+
+const formatDate = (date) => {
+    if (!date) return "—";
+
+    const parsed = new Date(date);
+
+    if (Number.isNaN(parsed.getTime())) return "—";
+
+    return parsed.toLocaleString("en-PH", {
+        month: "short",
+        day: "numeric",
+        year: "numeric",
+        hour: "numeric",
+        minute: "2-digit",
+    });
+};
+
+const getMovementClass = (quantity) => {
+    const number = Number(quantity ?? 0);
+
+    if (number > 0) return "positive";
+    if (number < 0) return "negative";
+
+    return "neutral";
+};
+
 export default function Dashboard({
     statistics = {},
     recentMovements = [],
@@ -24,7 +103,7 @@ export default function Dashboard({
             label: "Low Stock",
             value: statistics.low_stock ?? 0,
             status: "low",
-            description: "1–10 units remaining",
+            description: "Above 0 and up to 10 units",
         },
         {
             label: "Out of Stock",
@@ -34,47 +113,15 @@ export default function Dashboard({
         },
     ];
 
-    const formatNumber = (value) => {
-        return Number(value ?? 0).toLocaleString("en-PH");
-    };
-
-    const formatDate = (date) => {
-        if (!date) return "—";
-
-        const parsed = new Date(date);
-
-        if (Number.isNaN(parsed.getTime())) return "—";
-
-        return parsed.toLocaleString("en-PH", {
-            month: "short",
-            day: "numeric",
-            year: "numeric",
-            hour: "numeric",
-            minute: "2-digit",
-        });
-    };
-
-    const formatMovementType = (type) => {
-        return String(type ?? "Unknown")
-            .replace(/[_-]/g, " ")
-            .replace(/\b\w/g, (letter) => letter.toUpperCase());
-    };
-
-    const getMovementClass = (quantity) => {
-        if (quantity > 0) return "positive";
-        if (quantity < 0) return "negative";
-        return "neutral";
-    };
-
     return (
         <InventoryLayout>
             <Head title="Inventory Dashboard" />
 
             <div className="inventory-dashboard">
-                {/* Page heading */}
                 <div className="dashboard-page-header">
                     <div>
                         <h1>Inventory Dashboard</h1>
+
                         <p>
                             Monitor product availability and stock activity.
                         </p>
@@ -85,7 +132,6 @@ export default function Dashboard({
                     </span>
                 </div>
 
-                {/* Summary cards */}
                 <div className="dashboard-summary-grid">
                     {summaryCards.map((card) => (
                         <div
@@ -115,7 +161,6 @@ export default function Dashboard({
                     ))}
                 </div>
 
-                {/* Stock overview */}
                 <div className="dashboard-stock-overview">
                     <div className="stock-overview-info">
                         <span className="stock-overview-label">
@@ -135,15 +180,16 @@ export default function Dashboard({
 
                     <div className="stock-overview-note">
                         <span className="stock-note-indicator" />
+
                         Inventory data is based on current product records.
                     </div>
                 </div>
 
-                {/* Recent movements */}
                 <section className="dashboard-table-section">
                     <div className="dashboard-section-header">
                         <div>
                             <h2>Recent Stock Movements</h2>
+
                             <p>
                                 Latest inventory transactions recorded
                                 in the system.
@@ -170,63 +216,89 @@ export default function Dashboard({
 
                             <tbody>
                                 {recentMovements.length > 0 ? (
-                                    recentMovements.map((movement) => (
-                                        <tr key={movement.id}>
-                                            <td>
-                                                <div className="table-product-info">
-                                                    <span className="table-product-name">
-                                                        {movement.product?.name ??
-                                                            "Deleted Product"}
+                                    recentMovements.map((movement) => {
+                                        const movementType =
+                                            getMovementType(
+                                                movement.type
+                                            );
+
+                                        const unit =
+                                            movement.product
+                                                ?.unit_of_measure ??
+                                            "pcs";
+
+                                        const quantityChange = Number(
+                                            movement.quantity_change ?? 0
+                                        );
+
+                                        const movementClass =
+                                            getMovementClass(
+                                                quantityChange
+                                            );
+
+                                        return (
+                                            <tr key={movement.id}>
+                                                <td>
+                                                    <div className="table-product-info">
+                                                        <span className="table-product-name">
+                                                            {movement.product
+                                                                ?.name ??
+                                                                "Deleted Product"}
+                                                        </span>
+
+                                                        <span className="table-product-sku">
+                                                            {movement.product
+                                                                ?.sku ??
+                                                                "No SKU"}
+                                                        </span>
+                                                    </div>
+                                                </td>
+
+                                                <td>
+                                                    <span
+                                                        className={`table-type-badge ${movementType.className}`}
+                                                    >
+                                                        {movementType.label}
                                                     </span>
+                                                </td>
 
-                                                    <span className="table-product-sku">
-                                                        {movement.product?.sku ??
-                                                            "No SKU"}
+                                                <td>
+                                                    <span
+                                                        className={`table-quantity ${movementClass}`}
+                                                    >
+                                                        {quantityChange > 0
+                                                            ? "+"
+                                                            : ""}
+
+                                                        {formatQuantity(
+                                                            quantityChange,
+                                                            unit
+                                                        )}{" "}
+                                                        {unit}
                                                     </span>
-                                                </div>
-                                            </td>
+                                                </td>
 
-                                            <td>
-                                                <span className="table-type-badge">
-                                                    {formatMovementType(
-                                                        movement.type
+                                                <td className="table-balance">
+                                                    {formatQuantity(
+                                                        movement.quantity_after,
+                                                        unit
+                                                    )}{" "}
+                                                    {unit}
+                                                </td>
+
+                                                <td>
+                                                    {movement.user?.name ??
+                                                        "Unknown"}
+                                                </td>
+
+                                                <td className="table-date">
+                                                    {formatDate(
+                                                        movement.created_at
                                                     )}
-                                                </span>
-                                            </td>
-
-                                            <td>
-                                                <span
-                                                    className={`table-quantity ${getMovementClass(
-                                                        movement.quantity_change
-                                                    )}`}
-                                                >
-                                                    {movement.quantity_change > 0
-                                                        ? "+"
-                                                        : ""}
-                                                    {formatNumber(
-                                                        movement.quantity_change
-                                                    )}
-                                                </span>
-                                            </td>
-
-                                            <td className="table-balance">
-                                                {formatNumber(
-                                                    movement.quantity_after
-                                                )}
-                                            </td>
-
-                                            <td>
-                                                {movement.user?.name ??
-                                                    "Unknown"}
-                                            </td>
-
-                                            <td className="table-date">
-                                                {formatDate(
-                                                    movement.created_at
-                                                )}
-                                            </td>
-                                        </tr>
-                                    ))
+                                                </td>
+                                            </tr>
+                                        );
+                                    })
                                 ) : (
                                     <tr>
                                         <td
@@ -237,6 +309,7 @@ export default function Dashboard({
                                                 <strong>
                                                     No stock movements yet
                                                 </strong>
+
                                                 <p>
                                                     Stock transactions will
                                                     appear here once recorded.

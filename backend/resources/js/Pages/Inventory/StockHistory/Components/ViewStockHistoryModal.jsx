@@ -4,22 +4,107 @@ import ViewModal from "../../../../components/modals/ViewModal.jsx";
 
 const COUNT_UNITS = ["pcs", "bottle", "pack", "box"];
 
-const formatQuantity = (value, unit) => {
-    return Number(value ?? 0).toLocaleString("en-PH", {
-        maximumFractionDigits: COUNT_UNITS.includes(unit) ? 0 : 3,
+const MOVEMENT_TYPES = {
+    in: {
+        label: "Stock In",
+        status: "Stock Received",
+        badge: "sc-view-badge-success",
+        quantityLabel: "Quantity Received",
+    },
+    stock_in: {
+        label: "Stock In",
+        status: "Stock Received",
+        badge: "sc-view-badge-success",
+        quantityLabel: "Quantity Received",
+    },
+    stock_out: {
+        label: "Stock Out",
+        status: "Stock Released",
+        badge: "sc-view-badge-warning",
+        quantityLabel: "Quantity Released",
+    },
+    sale: {
+        label: "POS Sale",
+        status: "Stock Sold",
+        badge: "sc-view-badge-sale",
+        quantityLabel: "Quantity Sold",
+    },
+};
+
+const getMovementType = (type) => {
+    return MOVEMENT_TYPES[type] ?? {
+        label: "Other Movement",
+        status: "Stock Updated",
+        badge: "sc-view-badge-neutral",
+        quantityLabel: "Quantity Change",
+    };
+};
+
+const getMovementReference = (movement) => {
+    const id = String(movement.id).padStart(6, "0");
+
+    if (
+        movement.type === "stock_in" ||
+        movement.type === "in"
+    ) {
+        return (
+            movement.stock_in_receipt?.reference_number ||
+            `SI-${id}`
+        );
+    }
+
+    if (movement.type === "stock_out") {
+        return `SO-${id}`;
+    }
+
+    if (movement.type === "sale") {
+        const reason = String(movement.reason ?? "");
+
+        const match = reason.match(
+            /^POS Sale\s*-\s*(.+)$/i
+        );
+
+        return (
+            match?.[1]?.trim() ||
+            `SALE-${movement.reference_id ?? id}`
+        );
+    }
+
+    return `SM-${id}`;
+};
+
+const formatQuantity = (value, unit = "pcs") => {
+    const number = Number(value ?? 0);
+
+    if (!Number.isFinite(number)) return "—";
+
+    return number.toLocaleString("en-PH", {
+        maximumFractionDigits: COUNT_UNITS.includes(unit)
+            ? 0
+            : 3,
     });
 };
 
 const formatDate = (value) => {
     if (!value) return "—";
 
+    const isDateOnly = /^\d{4}-\d{2}-\d{2}$/.test(value);
+
     const date = new Date(
-        /^\d{4}-\d{2}-\d{2}$/.test(value)
+        isDateOnly
             ? `${value}T12:00:00`
             : value
     );
 
     if (Number.isNaN(date.getTime())) return "—";
+
+    if (isDateOnly) {
+        return date.toLocaleDateString("en-PH", {
+            year: "numeric",
+            month: "long",
+            day: "numeric",
+        });
+    }
 
     return date.toLocaleString("en-PH", {
         year: "numeric",
@@ -53,42 +138,85 @@ export default function ViewStockHistoryModal({
 
     const unit = product?.unit_of_measure ?? "pcs";
 
-    const isStockIn = movement.type === "stock_in";
+    const isStockIn =
+        movement.type === "stock_in" ||
+        movement.type === "in";
 
-    const quantity = Math.abs(
-        Number(movement.quantity_change ?? 0)
+    const isSale = movement.type === "sale";
+
+    const movementType = getMovementType(
+        movement.type
     );
 
-    const reference = isStockIn
-        ? receipt?.reference_number ?? `SI-${String(movement.id).padStart(6, "0")}`
-        : `SO-${String(movement.id).padStart(6, "0")}`;
+    const quantityChange = Number(
+        movement.quantity_change ?? 0
+    );
+
+    const quantity = Math.abs(quantityChange);
+
+    const quantitySign =
+        quantityChange > 0
+            ? "+"
+            : quantityChange < 0
+                ? "-"
+                : "";
+
+    const reference = getMovementReference(
+        movement
+    );
+
+    const transactionDate = isStockIn
+        ? receipt?.received_at ?? movement.created_at
+        : movement.created_at;
 
     const movementDetails = [
-        ["Reference Number", reference],
-        ["Movement Type", isStockIn ? "Stock In" : "Stock Out"],
+        [
+            "Reference Number",
+            reference,
+        ],
+        [
+            "Movement Type",
+            movementType.label,
+        ],
         [
             "Transaction Date",
-            isStockIn
-                ? formatDate(receipt?.received_at ?? movement.created_at)
-                : formatDate(movement.created_at),
+            formatDate(transactionDate),
         ],
-        ["Product", product?.name ?? "Unknown Product"],
-        ["SKU", product?.sku ?? "—"],
-        ["Category Unit", unit],
+        [
+            "Product",
+            product?.name ?? "Unknown Product",
+        ],
+        [
+            "SKU",
+            product?.sku ?? "—",
+        ],
+        [
+            "Unit of Measure",
+            unit,
+        ],
     ];
 
     const quantityDetails = [
         [
-            "Quantity Received / Released",
-            `${isStockIn ? "+" : "-"}${formatQuantity(quantity, unit)} ${unit}`,
+            movementType.quantityLabel,
+            `${quantitySign}${formatQuantity(
+                quantity,
+                unit
+            )} ${unit}`,
         ],
         [
             "Previous Stock",
-            `${formatQuantity(movement.quantity_before, unit)} ${unit}`,
+            `${formatQuantity(
+                movement.quantity_before,
+                unit
+            )} ${unit}`,
         ],
         [
             "Remaining Stock",
-            `${formatQuantity(movement.quantity_after, unit)} ${unit}`,
+            `${formatQuantity(
+                movement.quantity_after,
+                unit
+            )} ${unit}`,
         ],
     ];
 
@@ -101,25 +229,28 @@ export default function ViewStockHistoryModal({
             size="medium"
             closeLabel="Close"
         >
-            {/* TRANSACTION INFORMATION */}
-
             <div className="sc-view-section">
                 <h3 className="sc-view-section-title">
                     Transaction Information
                 </h3>
 
                 <div className="sc-view-grid">
-                    {movementDetails.map(([label, value]) => (
-                        <div className="sc-view-item" key={label}>
-                            <span className="sc-view-label">
-                                {label}
-                            </span>
+                    {movementDetails.map(
+                        ([label, value]) => (
+                            <div
+                                className="sc-view-item"
+                                key={label}
+                            >
+                                <span className="sc-view-label">
+                                    {label}
+                                </span>
 
-                            <span className="sc-view-value">
-                                {value}
-                            </span>
-                        </div>
-                    ))}
+                                <span className="sc-view-value">
+                                    {value}
+                                </span>
+                            </div>
+                        )
+                    )}
 
                     <div className="sc-view-item">
                         <span className="sc-view-label">
@@ -127,19 +258,13 @@ export default function ViewStockHistoryModal({
                         </span>
 
                         <span
-                            className={
-                                isStockIn
-                                    ? "sc-view-badge-success"
-                                    : "sc-view-badge-warning"
-                            }
+                            className={movementType.badge}
                         >
-                            {isStockIn ? "Stock Received" : "Stock Released"}
+                            {movementType.status}
                         </span>
                     </div>
                 </div>
             </div>
-
-            {/* QUANTITY DETAILS */}
 
             <div className="sc-view-section">
                 <h3 className="sc-view-section-title">
@@ -147,21 +272,24 @@ export default function ViewStockHistoryModal({
                 </h3>
 
                 <div className="sc-view-grid">
-                    {quantityDetails.map(([label, value]) => (
-                        <div className="sc-view-item" key={label}>
-                            <span className="sc-view-label">
-                                {label}
-                            </span>
+                    {quantityDetails.map(
+                        ([label, value]) => (
+                            <div
+                                className="sc-view-item"
+                                key={label}
+                            >
+                                <span className="sc-view-label">
+                                    {label}
+                                </span>
 
-                            <span className="sc-view-value">
-                                {value}
-                            </span>
-                        </div>
-                    ))}
+                                <span className="sc-view-value">
+                                    {value}
+                                </span>
+                            </div>
+                        )
+                    )}
                 </div>
             </div>
-
-            {/* SUPPLIER INFORMATION */}
 
             {isStockIn && (
                 <div className="sc-view-section">
@@ -176,14 +304,67 @@ export default function ViewStockHistoryModal({
                             </span>
 
                             <span className="sc-view-value">
-                                {receipt?.supplier?.name ?? "—"}
+                                {receipt?.supplier?.name ??
+                                    "—"}
                             </span>
                         </div>
                     </div>
                 </div>
             )}
 
-            {/* REMARKS */}
+            {isSale && (
+                <div className="sc-view-section">
+                    <h3 className="sc-view-section-title">
+                        Sale Information
+                    </h3>
+
+                    <div className="sc-view-grid">
+                        <div className="sc-view-item">
+                            <span className="sc-view-label">
+                                Transaction Number
+                            </span>
+
+                            <span className="sc-view-value">
+                                {reference}
+                            </span>
+                        </div>
+
+                        <div className="sc-view-item">
+                            <span className="sc-view-label">
+                                Order ID
+                            </span>
+
+                            <span className="sc-view-value">
+                                {movement.reference_id ?? "—"}
+                            </span>
+                        </div>
+
+                        <div className="sc-view-item">
+                            <span className="sc-view-label">
+                                Cashier
+                            </span>
+
+                            <span className="sc-view-value">
+                                {movement.user?.name ?? "—"}
+                            </span>
+                        </div>
+
+                        <div className="sc-view-item">
+                            <span className="sc-view-label">
+                                Quantity Sold
+                            </span>
+
+                            <span className="sc-view-value">
+                                {formatQuantity(
+                                    quantity,
+                                    unit
+                                )}{" "}
+                                {unit}
+                            </span>
+                        </div>
+                    </div>
+                </div>
+            )}
 
             <div className="sc-view-section">
                 <h3 className="sc-view-section-title">
@@ -200,8 +381,6 @@ export default function ViewStockHistoryModal({
                     </span>
                 )}
             </div>
-
-            {/* USER INFORMATION */}
 
             <div className="sc-view-section">
                 <h3 className="sc-view-section-title">
@@ -225,7 +404,9 @@ export default function ViewStockHistoryModal({
                         </span>
 
                         <span className="sc-view-value">
-                            {formatDate(movement.created_at)}
+                            {formatDate(
+                                movement.created_at
+                            )}
                         </span>
                     </div>
                 </div>
