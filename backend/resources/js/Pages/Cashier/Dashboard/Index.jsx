@@ -618,16 +618,7 @@ export default function Index({
                     </aside>
                 </div>
 
-                <div className="cashier-dashboard-footer-note">
-                    <Icon name="info" size={16} />
-
-                    <span>
-                        Dashboard statistics reflect your own
-                        recorded transactions. Daily sales
-                        exclude cancelled and voided orders.
-                    </span>
-                </div>
-            </div>
+                           </div>
         </CashierLayout>
     );
 }
